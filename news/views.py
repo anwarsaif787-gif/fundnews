@@ -108,7 +108,7 @@ def score(story, now):
     age_hours = max((now - story.published).total_seconds() / 3600, 0)
     big = 5 if story.amount_usd and story.amount_usd >= 1e9 else 0
     startup_round = -15 if ROUND_RE.search(story.title) else 0  # keep fund news on top
-    return story.article_count * 10 + big + startup_round - age_hours * 0.4
+    return story.article_count * 10 + big + startup_round - age_hours * 1.0
 
 
 # ---------- news pages ----------
@@ -123,7 +123,9 @@ def home(request):
 
     now = timezone.now()
     recent = decorate([s for s in story_qs()[:300] if is_relevant(s)][:200])
-    ranked = sorted(recent, key=lambda s: score(s, now), reverse=True)[:6]
+    fresh = [s for s in recent if now - s.published <= timedelta(hours=48)]
+    pool = fresh if len(fresh) >= 6 else recent  # prefer the last 48 hours for the top stories
+    ranked = sorted(pool, key=lambda s: score(s, now), reverse=True)[:6]
     lead = ranked[0] if ranked else None
     top = ranked[1:]
     shown = {s.id for s in ranked}
