@@ -110,14 +110,18 @@ a.tag:hover { background: var(--amber); color: var(--mocha); }
 .amt-dark { color: var(--coral); font-size: 1.05rem; }
 
 /* ---------- Topic blocks ---------- */
-.topic-grid { max-width: var(--wrap); margin: 0 auto; padding: 44px 24px 0;
-              display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 36px; }
+.topic-grid { max-width: var(--wrap); margin: -92px auto 0; padding: 0 24px; position: relative; z-index: 1;
+              display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
+.topic-block { background: #FCF4E9; border-radius: 12px; padding: 20px 22px 8px;
+               box-shadow: 0 14px 32px rgba(51, 6, 15, .22), 0 2px 4px rgba(51, 6, 15, .14); }
+.topic-block:nth-child(2) { transform: translateY(-14px); }
 .topic-block h2 { margin: 0 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--mocha);
                   font-family: var(--serif); font-weight: 700; font-size: 1.25rem; }
 .topic-block h2 a { text-decoration: none; }
 .topic-block h2 a:hover { color: var(--amber-ink); }
 .topic-block ul { list-style: none; margin: 0; padding: 0; }
 .topic-block li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.topic-block li:last-child { border-bottom: 0; }
 .topic-block li a { font-weight: 500; line-height: 1.35; text-decoration: none; }
 .topic-block li a:hover { color: var(--amber-ink); text-decoration: underline; text-underline-offset: 3px; }
 .topic-block .src, .page .src { display: block; margin-top: 3px; font-size: .82rem; color: var(--amber-ink); }
@@ -231,6 +235,7 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
   .layout { grid-template-columns: 1fr; gap: 40px; }
   .rail { position: static; }
   .topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .topic-block:nth-child(2) { transform: none; }
 }
 @media (max-width: 640px) {
   .masthead, .topics, .markets, .hero, .layout, .topic-grid, .page { padding-left: 16px; padding-right: 16px; }
@@ -242,7 +247,7 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
   .topics a { white-space: nowrap; }
   .markets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .markets a, .markets span { white-space: nowrap; }
-  .topic-grid { grid-template-columns: 1fr; }
+  .topic-grid { grid-template-columns: 1fr; margin-top: -64px; gap: 20px; }
   .row { grid-template-columns: 1fr; gap: 6px; }
   .when { flex-direction: row; gap: 10px; padding-top: 0; }
   .headline { font-size: 1.18rem; }
