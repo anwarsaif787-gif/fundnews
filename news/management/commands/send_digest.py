@@ -28,9 +28,9 @@ class Command(BaseCommand):
         subject = "Fund News: today's top stories"
         text_lines = [f"- {s.title} ({s.publisher})\n  {s.link}" for s in stories]
         html_rows = "".join(
-            f'<p style="margin:0 0 14px"><a href="{escape(s.link)}" style="color:#3B2C1E;font-size:17px;'
+            f'<p style="margin:0 0 14px"><a href="{escape(s.link)}" style="color:#560E1C;font-size:17px;'
             f'font-weight:bold;text-decoration:none">{escape(s.title)}</a><br>'
-            f'<span style="color:#8F4F12;font-size:13px">{escape(s.publisher)}</span></p>'
+            f'<span style="color:#8A1F35;font-size:13px">{escape(s.publisher)}</span></p>'
             for s in stories)
 
         def build(email):
@@ -38,14 +38,14 @@ class Command(BaseCommand):
             text = ("Top fund news today\n\n" + "\n\n".join(text_lines)
                     + f"\n\nMore at {site}\n\nUnsubscribe: {link}\n")
             html = (
-                '<div style="background:#FBF4E4;padding:24px;font-family:Georgia,serif;color:#3B2C1E">'
+                '<div style="background:#F6EADC;padding:24px;font-family:Georgia,serif;color:#560E1C">'
                 '<div style="max-width:560px;margin:auto">'
-                '<h1 style="margin:0 0 4px;color:#5B4632">Fund News</h1>'
-                '<p style="margin:0 0 20px;color:#8F4F12">Top private markets stories today</p>'
+                '<h1 style="margin:0 0 4px;color:#560E1C">Fund News</h1>'
+                '<p style="margin:0 0 20px;color:#8A1F35">Top private markets stories today</p>'
                 f'{html_rows}'
-                f'<p style="margin-top:24px"><a href="{site}" style="color:#C8792C">More stories on the site</a></p>'
-                f'<p style="font-size:12px;color:#7a6a58">You get this because you signed up on Fund News. '
-                f'<a href="{link}" style="color:#7a6a58">Unsubscribe</a></p>'
+                f'<p style="margin-top:24px"><a href="{site}" style="color:#8A1F35">More stories on the site</a></p>'
+                f'<p style="font-size:12px;color:#7A4A55">You get this because you signed up on Fund News. '
+                f'<a href="{link}" style="color:#7A4A55">Unsubscribe</a></p>'
                 '</div></div>')
             return text, html, link
 
