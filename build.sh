@@ -21,11 +21,8 @@ user.save()
 print('Editor login ready:', user.username)
 "
 
-# First batch of stories (does not stop the build if a feed is down).
-python manage.py fetch_news || true
-# Regroup all stories with the latest rules (articles are kept).
-python manage.py organize --reset || true
-python manage.py fill_summaries --limit 40 || true
+# News is fetched by the automatic refresh after the site is live (not during the build),
+# so builds stay fast. To fetch right away, run the "Refresh news" action on GitHub.
 
 # Add upcoming private markets events (safe to repeat; nothing is duplicated).
 python manage.py shell <<'PY' || true

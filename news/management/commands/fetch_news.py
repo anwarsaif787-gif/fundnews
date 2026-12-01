@@ -17,13 +17,18 @@ class Command(BaseCommand):
             feed = feedparser.parse(source.feed_url, agent=FEED_AGENT)
             self.stdout.write(f"{source.name}: {len(feed.entries)} items found")
 
+            # One database question per feed, not one per article.
+            seen = set(Article.objects.filter(link__in=[e.get("link") for e in feed.entries if e.get("link")])
+                       .values_list("link", flat=True))
+
             for e in feed.entries:
                 link = e.get("link")
                 title = e.get("title")
                 if not link or not title:
                     continue
-                if is_noise(title) or is_blocked_publisher(title, source.name) or Article.objects.filter(link=link).exists():
+                if link in seen or is_noise(title) or is_blocked_publisher(title, source.name):
                     continue
+                seen.add(link)
 
                 text = tidy(title, source.name)[0].lower()
                 category = next((c for c in ctx['categories']
