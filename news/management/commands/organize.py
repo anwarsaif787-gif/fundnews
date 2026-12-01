@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from news.models import Article, Story
-from news.services import is_noise, load_context, process_article
+from news.services import is_blocked_publisher, is_noise, load_context, process_article
 
 
 class Command(BaseCommand):
@@ -12,12 +12,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         removed = 0
-        for a in Article.objects.all():
-            if is_noise(a.title):
+        for a in Article.objects.select_related('source'):
+            if is_noise(a.title) or is_blocked_publisher(a.title, a.source.name):
                 a.delete()
                 removed += 1
         if removed:
-            self.stdout.write(f"Removed {removed} items that are not news (filing notices, login pages...).")
+            self.stdout.write(f"Removed {removed} items that are not news or are from India-only publishers.")
         if opts['reset']:
             Story.objects.all().delete()
         else:

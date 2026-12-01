@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from time import mktime
 from django.core.management.base import BaseCommand
 from news.models import Source, Category, Article
-from news.services import FEED_AGENT, is_noise, keyword_match, load_context, process_article, tidy
+from news.services import FEED_AGENT, is_blocked_publisher, is_noise, keyword_match, load_context, process_article, tidy
 
 
 class Command(BaseCommand):
@@ -22,7 +22,7 @@ class Command(BaseCommand):
                 title = e.get("title")
                 if not link or not title:
                     continue
-                if is_noise(title) or Article.objects.filter(link=link).exists():
+                if is_noise(title) or is_blocked_publisher(title, source.name) or Article.objects.filter(link=link).exists():
                     continue
 
                 text = tidy(title, source.name)[0].lower()

@@ -376,3 +376,27 @@ def test_summaries(request):
     for a, n in zip(arts, notes):
         lines.append(f"{a.source.name} | {a.link[:70]}\n    -> {n}")
     return HttpResponse("\n".join(lines), content_type='text/plain; charset=utf-8')
+
+
+@staff_member_required
+def test_feeds(request):
+    """Staff-only page: which news feeds load, and how many items each gives."""
+    import feedparser
+    from concurrent.futures import ThreadPoolExecutor
+    from .services import FEED_AGENT
+
+    def check(src):
+        try:
+            f = feedparser.parse(src.feed_url, agent=FEED_AGENT)
+            status = getattr(f, 'status', None)
+            n = len(f.entries)
+            return f"{'OK     ' if n else 'BROKEN '} {src.name}: {n} items (HTTP {status or 'none'})"
+        except Exception as exc:
+            return f"BROKEN  {src.name}: {type(exc).__name__}"
+
+    sources = list(Source.objects.order_by('name'))
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        lines = list(pool.map(check, sources))
+    ok = sum(1 for l in lines if l.startswith('OK'))
+    head = f"{ok} of {len(lines)} feeds work. Broken ones can be removed in /admin under Sources.\n"
+    return HttpResponse(head + "\n".join(sorted(lines)), content_type='text/plain; charset=utf-8')

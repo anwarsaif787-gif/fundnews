@@ -57,6 +57,47 @@ NOISE_RE = re.compile(
     r'|^\s*latest\s+.{3,60}\bnews\s*\||(\|[^|]*){3,}', re.I)
 
 
+GNEWS_EDITION = '&hl=en-US&gl=US&ceid=US:en'  # always ask Google for the US English edition
+
+
+def gnews_url(query):
+    """A Google News search feed address (query is plain text, e.g. 'site:pehub.com when:7d')."""
+    from urllib.parse import quote_plus
+    return 'https://news.google.com/rss/search?q=' + quote_plus(query, safe=':()') + GNEWS_EDITION
+
+
+def upgrade_google_urls():
+    """Older Google News feeds did not say which edition to use. Fix their addresses."""
+    from .models import Source
+    for src in Source.objects.filter(feed_url__startswith='https://news.google.com/rss/search'):
+        if 'ceid=' in src.feed_url:
+            continue
+        new = src.feed_url + GNEWS_EDITION
+        if Source.objects.filter(feed_url=new).exists():
+            src.delete()
+        else:
+            src.feed_url = new
+            src.save(update_fields=['feed_url'])
+
+
+# Publishers that focus on India. The site is global, so their stories are left out.
+INDIA_PUBLISHERS = {p.lower() for p in [
+    'Entrackr', 'Inc42', 'YourStory', 'YourStory.com', 'VCCircle', 'Indian Startup News', 'Indian Startup Times',
+    'Moneycontrol', 'Business Standard', 'The Economic Times', 'Economic Times', 'ET Now', 'ETCFO.com',
+    'Mint', 'Livemint', 'NiftyTrader', 'The Hindu BusinessLine', 'Business Line', 'The Hindu', 'Business Today',
+    'Financial Express', 'The Financial Express', 'The Times of India', 'Times of India', 'Hindustan Times',
+    'NDTV Profit', 'NDTV', 'CNBC TV18', 'CNBCTV18', 'Zee Business', 'India Today', 'Deccan Herald',
+    'Tribune India', 'Outlook Business', 'Fortune India', 'Telangana Today', 'The New Indian Express',
+    'Storyboard18', 'MediaNama', 'Startup Talky', 'StartupTalky', 'The Print', 'ThePrint', 'Firstpost',
+    'News18', 'Devdiscourse', 'The Week', 'Medial Intelligence', 'IndianWeb2', 'Lokmat Times', 'Newsd',
+    'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
+]}
+
+
+def is_blocked_publisher(title, source_name):
+    return tidy(title, source_name)[1].strip().lower() in INDIA_PUBLISHERS
+
+
 def is_noise(title):
     head = tidy(title, '')[0]
     return bool(NOISE_RE.search(head)) or len(head.split()) < 3

@@ -1,48 +1,101 @@
 from django.core.management.base import BaseCommand
 from news.models import Source
+from news.services import gnews_url, upgrade_google_urls
 
-# Direct feeds, taken from the rss.feedspot.com directory of private equity feeds.
-# They have not been tested: run "python manage.py check_feeds" to see which work.
+# Direct feeds. Some come from the client's source tracker (listed or confirmed there),
+# the others from the rss.feedspot.com directory. Not all are tested: the staff page
+# /test-feeds/ (or "python manage.py check_feeds") shows which ones work.
 DIRECT = [
     ('Private Equity International', 'https://www.privateequityinternational.com/feed/'),
     ('AltAssets', 'https://www.altassets.net/feed'),
     ('Private Equity Wire', 'https://www.privateequitywire.co.uk/dailynews.xml'),
+    ('Private Equity Wire (feed)', 'https://privateequitywire.co.uk/feed/'),
     ('Unquote', 'https://www.unquote.com/feeds/rss'),
     ('Private Equity News', 'https://www.penews.com/rss/?x=1'),
     ('DailyAlts', 'https://dailyalts.com/feed/'),
+    ('PitchBook News', 'https://pitchbook.com/news.rss'),
+    ('Financial Times Private Equity', 'https://www.ft.com/indepth/investmentbanking/privateequity?format=rss'),
     ('TechCrunch Private Equity', 'https://techcrunch.com/tag/private-equity/feed/'),
     ('Growth Business VC Funding', 'https://growthbusiness.co.uk/funding/venture-capital-funding/feed/'),
 ]
 
-# Sites with no feed address we could find. Google News can list their recent
-# headlines instead (last 7 days only).
+# Sites with no feed address we could confirm. Google News lists their recent
+# headlines instead (last 7 days only). All are global or Western/Asian trade titles.
 SITE_SEARCH = [
     ('PE Hub', 'pehub.com'),
     ('Private Equity Real Estate', 'perenews.com'),
     ('Buyouts', 'buyoutsinsider.com'),
     ('Institutional Investor', 'institutionalinvestor.com'),
     ('Infrastructure Investor', 'infrastructureinvestor.com'),
+    ('Private Debt Investor', 'privatedebtinvestor.com'),
     ('Real Deals', 'realdeals.eu.com'),
     ('Alternative Credit Investor', 'alternativecreditinvestor.com'),
-    ('FinSMEs', 'finsmes.com'),
+    ('Venture Capital Journal', 'venturecapitaljournal.com'),
+    ('VC News Daily', 'vcnewsdaily.com'),
+    ('Crunchbase News', 'news.crunchbase.com'),
+    ('Financial News London', 'fnlondon.com'),
+    ('The Deal', 'thedeal.com'),
+    ('DealStreetAsia', 'dealstreetasia.com'),
     ('AVCJ', 'avcj.com'),
-    ('Inc42', 'inc42.com'),
-    ('Entrackr', 'entrackr.com'),
-    ('VCCircle', 'vccircle.com'),
-    ('YourStory', 'yourstory.com'),
+    ('Sifted', 'sifted.eu'),
+    ('Tech.eu', 'tech.eu'),
+    ('EU-Startups', 'eu-startups.com'),
+    ('FINalternatives', 'finalternatives.com'),
+    ('Hedgeweek', 'hedgeweek.com'),
+    ('FundFire', 'fundfire.com'),
+    ('With Intelligence', 'withintelligence.com'),
+    ('ImpactAlpha', 'impactalpha.com'),
+    ('Pensions & Investments', 'pionline.com'),
+    ('PE Professional', 'peprofessional.com'),
+    ('FinSMEs', 'finsmes.com'),
+    ('Buyouts (buyouts.com)', 'buyouts.com'),
+    ('Mergermarket', 'mergermarket.com'),
+    ('Private Equity Info', 'privateequityinfo.com'),
+    ('Private Equity Insights', 'pe-insights.com'),
 ]
+
+# Big general outlets: only their private markets stories (keywords keep the noise out).
+KEYWORDS = ('("private equity" OR "private credit" OR buyout OR "fund close" OR "final close" OR '
+            '"infrastructure fund" OR "venture capital" OR "VC fund")')
+BIG_OUTLETS = [
+    ('Reuters', 'reuters.com'),
+    ('Bloomberg', 'bloomberg.com'),
+    ('Wall Street Journal', 'wsj.com'),
+    ('Financial Times', 'ft.com'),
+    ('CNBC', 'cnbc.com'),
+    ('Axios', 'axios.com'),
+    ('Forbes', 'forbes.com'),
+    ('Business Insider', 'businessinsider.com'),
+    ('The Economist', 'economist.com'),
+    ('NYT DealBook', 'nytimes.com'),
+    ('VentureBeat', 'venturebeat.com'),
+    ('StrictlyVC', 'strictlyvc.com'),
+    ('GeekWire', 'geekwire.com'),
+    ('SiliconANGLE', 'siliconangle.com'),
+    ('The Information', 'theinformation.com'),
+]
+
+# India-focused sources the site no longer uses (it is a global site).
+REMOVE = ['Inc42', 'Entrackr', 'VCCircle', 'YourStory']
 
 
 class Command(BaseCommand):
-    help = "Add specialist publication feeds (safe to run again)"
+    help = "Add specialist publication feeds and remove India-only ones (safe to run again)"
 
     def handle(self, *args, **kwargs):
+        upgrade_google_urls()
+        for name in REMOVE:
+            Source.objects.filter(name__istartswith=name).delete()
         added = 0
         for name, url in DIRECT:
             _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': name})
             added += new
         for name, domain in SITE_SEARCH:
-            url = f'https://news.google.com/rss/search?q=site:{domain}+when:7d'
+            url = gnews_url(f'site:{domain} when:7d')
+            _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': f'{name} (via Google News)'})
+            added += new
+        for name, domain in BIG_OUTLETS:
+            url = gnews_url(f'site:{domain} {KEYWORDS} when:7d')
             _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': f'{name} (via Google News)'})
             added += new
         self.stdout.write(f"Added {added} feeds. Now run: python manage.py check_feeds")

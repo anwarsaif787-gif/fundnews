@@ -18,6 +18,7 @@ urlpatterns = [
     path('unsubscribe/<path:token>/', views.unsubscribe, name='unsubscribe'),
     path('send-digest/<path:token>/', views.send_digest_hook, name='send_digest'),
     path('test-summaries/', views.test_summaries, name='test_summaries'),
+    path('test-feeds/', views.test_feeds, name='test_feeds'),
     path('test-email/', views.test_email, name='test_email'),
     path('feed.xml', views.LatestStories(), name='feed'),
 ]

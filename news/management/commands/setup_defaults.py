@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from news.models import Category, Firm, Market, Source
+from news.services import gnews_url, upgrade_google_urls
 
 TOPICS = {
     'Fundraising': 'final close, first close, raises, raised, hard cap, targets, fund launch, closes, secures, debut fund',
@@ -57,8 +58,9 @@ class Command(BaseCommand):
                 m.save()
         for name, aliases in FIRMS:
             Firm.objects.get_or_create(name=name, defaults={'aliases': aliases})
+        upgrade_google_urls()
         for q, label in QUERIES:
-            url = 'https://news.google.com/rss/search?q=' + q.replace(' ', '+')
+            url = gnews_url(q)
             Source.objects.get_or_create(feed_url=url, defaults={'name': f'Google News - {label}'})
         self.stdout.write("Defaults ready: %d topics, %d markets, %d firms, %d feeds." % (
             Category.objects.count(), Market.objects.count(), Firm.objects.count(), Source.objects.count()))
