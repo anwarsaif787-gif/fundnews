@@ -6,14 +6,11 @@ from news.services import gnews_url, upgrade_google_urls
 # the others from the rss.feedspot.com directory. Not all are tested: the staff page
 # /test-feeds/ (or "python manage.py check_feeds") shows which ones work.
 DIRECT = [
-    ('Private Equity International', 'https://www.privateequityinternational.com/feed/'),
     ('AltAssets', 'https://www.altassets.net/feed'),
     ('Private Equity Wire', 'https://www.privateequitywire.co.uk/dailynews.xml'),
     ('Private Equity Wire (feed)', 'https://privateequitywire.co.uk/feed/'),
     ('Unquote', 'https://www.unquote.com/feeds/rss'),
-    ('Private Equity News', 'https://www.penews.com/rss/?x=1'),
     ('DailyAlts', 'https://dailyalts.com/feed/'),
-    ('PitchBook News', 'https://pitchbook.com/news.rss'),
     ('Financial Times Private Equity', 'https://www.ft.com/indepth/investmentbanking/privateequity?format=rss'),
     ('TechCrunch Private Equity', 'https://techcrunch.com/tag/private-equity/feed/'),
     ('Growth Business VC Funding', 'https://growthbusiness.co.uk/funding/venture-capital-funding/feed/'),
@@ -21,26 +18,27 @@ DIRECT = [
 
 # Sites with no feed address we could confirm. Google News lists their recent
 # headlines instead (last 7 days only). All are global or Western/Asian trade titles.
+# (name, domain) or (name, domain, days). Quiet sites use a longer window so the list is not empty.
 SITE_SEARCH = [
     ('PE Hub', 'pehub.com'),
-    ('Private Equity Real Estate', 'perenews.com'),
+    ('Private Equity Real Estate', 'perenews.com', 30),
     ('Buyouts', 'buyoutsinsider.com'),
     ('Institutional Investor', 'institutionalinvestor.com'),
     ('Infrastructure Investor', 'infrastructureinvestor.com'),
     ('Private Debt Investor', 'privatedebtinvestor.com'),
     ('Real Deals', 'realdeals.eu.com'),
     ('Alternative Credit Investor', 'alternativecreditinvestor.com'),
-    ('Venture Capital Journal', 'venturecapitaljournal.com'),
+    ('Venture Capital Journal', 'venturecapitaljournal.com', 30),
     ('VC News Daily', 'vcnewsdaily.com'),
     ('Crunchbase News', 'news.crunchbase.com'),
     ('Financial News London', 'fnlondon.com'),
     ('The Deal', 'thedeal.com'),
     ('DealStreetAsia', 'dealstreetasia.com'),
-    ('AVCJ', 'avcj.com'),
+    ('AVCJ', 'avcj.com', 30),
     ('Sifted', 'sifted.eu'),
     ('Tech.eu', 'tech.eu'),
     ('EU-Startups', 'eu-startups.com'),
-    ('FINalternatives', 'finalternatives.com'),
+    ('FINalternatives', 'finalternatives.com', 30),
     ('Hedgeweek', 'hedgeweek.com'),
     ('FundFire', 'fundfire.com'),
     ('With Intelligence', 'withintelligence.com'),
@@ -48,10 +46,12 @@ SITE_SEARCH = [
     ('Pensions & Investments', 'pionline.com'),
     ('PE Professional', 'peprofessional.com'),
     ('FinSMEs', 'finsmes.com'),
-    ('Buyouts (buyouts.com)', 'buyouts.com'),
-    ('Mergermarket', 'mergermarket.com'),
-    ('Private Equity Info', 'privateequityinfo.com'),
-    ('Private Equity Insights', 'pe-insights.com'),
+    ('Private Equity International', 'privateequityinternational.com', 30),
+    ('Private Equity News', 'penews.com', 30),
+    ('PitchBook News', 'pitchbook.com', 30),
+    ('Mergermarket', 'mergermarket.com', 30),
+    ('Private Equity Info', 'privateequityinfo.com', 30),
+    ('Private Equity Insights', 'pe-insights.com', 30),
 ]
 
 # Big general outlets: only their private markets stories (keywords keep the noise out).
@@ -75,8 +75,20 @@ BIG_OUTLETS = [
     ('The Information', 'theinformation.com'),
 ]
 
+# StrictlyVC is a newsletter, so it also gets the longer window.
+BIG_OUTLETS_30D = {'strictlyvc.com'}
+
 # India-focused sources the site no longer uses (it is a global site).
 REMOVE = ['Inc42', 'Entrackr', 'VCCircle', 'YourStory']
+
+# Feeds that tested as empty or blocked on the live site. Removed by exact address.
+OLD_ADDRESSES = [
+    'https://www.privateequityinternational.com/feed/', 'https://www.penews.com/rss/?x=1',
+    'https://pitchbook.com/news.rss',
+] + [gnews_url(f'site:{d} when:7d') for d in (
+    'avcj.com', 'finalternatives.com', 'perenews.com', 'venturecapitaljournal.com', 'mergermarket.com',
+    'privateequityinfo.com', 'pe-insights.com', 'buyouts.com')] + [
+    gnews_url(f'site:strictlyvc.com {KEYWORDS} when:7d')]
 
 
 class Command(BaseCommand):
@@ -86,16 +98,19 @@ class Command(BaseCommand):
         upgrade_google_urls()
         for name in REMOVE:
             Source.objects.filter(name__istartswith=name).delete()
+        Source.objects.filter(feed_url__in=OLD_ADDRESSES).delete()
         added = 0
         for name, url in DIRECT:
             _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': name})
             added += new
-        for name, domain in SITE_SEARCH:
-            url = gnews_url(f'site:{domain} when:7d')
+        for name, domain, *rest in SITE_SEARCH:
+            days = rest[0] if rest else 7
+            url = gnews_url(f'site:{domain} when:{days}d')
             _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': f'{name} (via Google News)'})
             added += new
         for name, domain in BIG_OUTLETS:
-            url = gnews_url(f'site:{domain} {KEYWORDS} when:7d')
+            days = 30 if domain in BIG_OUTLETS_30D else 7
+            url = gnews_url(f'site:{domain} {KEYWORDS} when:{days}d')
             _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': f'{name} (via Google News)'})
             added += new
         self.stdout.write(f"Added {added} feeds. Now run: python manage.py check_feeds")
