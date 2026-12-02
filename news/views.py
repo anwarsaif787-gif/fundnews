@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 
 from .models import Article, Category, Event, Firm, Market, Source, Story, Subscriber
 from .summaries import fetch_description, probe
+from . import ai
 from .services import ROUND_RE, format_usd, is_fund_close, is_relevant, tidy
 
 
@@ -55,6 +56,7 @@ def clean_summary(raw, title):
     return text if len(text) <= 520 else text[:520].rsplit(' ', 1)[0] + '…'
 
 
+_ai_tried = {}  # story id -> time we last tried to write an AI overview
 _summary_tried = {}  # article id -> time we last tried to fetch its summary
 
 
@@ -74,6 +76,18 @@ def story_page(request, pk):
             if text:
                 a.summary = text
                 a.save(update_fields=['summary'])
+    if not story.overview and ai.enabled() and time.time() - _ai_tried.get(story.pk, 0) > 3600:
+        _ai_tried[story.pk] = time.time()
+        excerpts = [clean_summary(a.summary, a.title) for a in arts]
+        excerpts = [e for e in excerpts if e]
+        if excerpts:
+            try:
+                text = ai.make_overview(story.title, excerpts, timeout=8)
+            except Exception:
+                text = ''
+            if text:
+                story.overview = text
+                Story.objects.filter(pk=story.pk).update(overview=text)
     notes = []
     for a in arts:
         title, pub = tidy(a.title, a.source.name)
@@ -275,6 +289,7 @@ def _run_refresh():
         call_command('fetch_news')
         call_command('organize')
         call_command('fill_summaries', limit=40)
+        call_command('ai_overviews', limit=12)
     finally:
         _refresh_lock.release()
 
@@ -376,6 +391,23 @@ def test_summaries(request):
     for a, n in zip(arts, notes):
         lines.append(f"{a.source.name} | {a.link[:70]}\n    -> {n}")
     return HttpResponse("\n".join(lines), content_type='text/plain; charset=utf-8')
+
+
+@staff_member_required
+def test_ai(request):
+    """Staff-only page: checks that the AI key works and shows a sample overview."""
+    from django.http import HttpResponse
+    if not ai.enabled():
+        return HttpResponse("GROQ_API_KEY is not set in Render > Environment.", content_type='text/plain')
+    try:
+        text = ai.make_overview(
+            "Example Partners closes fund at $2bn hard cap",
+            ["Example Partners has closed its latest buyout fund at its $2bn hard cap, "
+             "after commitments from pension funds and endowments."])
+        return HttpResponse("AI works. Sample overview:\n\n" + (text or "(model chose to skip)"),
+                            content_type='text/plain')
+    except Exception as e:
+        return HttpResponse(f"AI call failed: {e}", content_type='text/plain')
 
 
 @staff_member_required

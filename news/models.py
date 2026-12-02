@@ -69,6 +69,7 @@ class Story(models.Model):
     firms = models.ManyToManyField(Firm, blank=True)
     amount_usd = models.FloatField(null=True, blank=True)
     article_count = models.PositiveIntegerField(default=1)
+    overview = models.TextField(blank=True, help_text="AI-written short overview")
     published = models.DateTimeField(db_index=True)
 
     class Meta:

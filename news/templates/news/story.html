@@ -15,6 +15,11 @@
       and {{ story.also|length }} other{{ story.also|length|pluralize }}{% endif %}.
     </p>
 
+    {% if story.overview %}
+      <p class="story-text overview">{{ story.overview }}</p>
+      <p class="ai-label">AI-generated overview. It may contain errors; check the original report.</p>
+    {% endif %}
+
     {% for n in texts %}
       <p class="story-text">{{ n.text }}{% if texts|length > 1 %} <span class="by">{{ n.publisher }}</span>{% endif %}</p>
     {% empty %}

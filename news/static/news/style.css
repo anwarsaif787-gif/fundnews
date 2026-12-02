@@ -296,3 +296,6 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
   mask-image: linear-gradient(to bottom, #000 0%, transparent 100%); }
 .halftone::after { content: ""; position: absolute; inset: 0 0 55% 0;
   background: linear-gradient(to bottom, var(--mocha) 0%, transparent 100%); }
+
+.story-text.overview { font-weight: 500; margin-bottom: 6px; }
+.ai-label { margin: 0 0 22px; font-size: .8rem; color: #7A4A55; }
