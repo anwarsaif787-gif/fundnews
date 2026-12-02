@@ -54,7 +54,9 @@ NOISE_RE = re.compile(
     r'|\b(daily|weekly|morning|evening)\s+(roundup|round-up|digest|briefing|wrap)\b|\bnews and updates\b'
     r'|\b(startup\s+)?ecosystem\s+profile\b|\bprofile\s+20\d\d\b'
     r'|\b(company|startup|investor)\s+profile\b|\bfunding\s*(&|and)\s*investors\b'
-    r'|^\s*latest\s+.{3,60}\bnews\s*\||(\|[^|]*){3,}', re.I)
+    r'|^\s*latest\s+.{3,60}\bnews\s*\||(\|[^|]*){3,}'
+    r'|^\s*(the\s+)?latest\s+.{2,60}\bnews\b(\s+and\s+(analysis|updates|insights))?'
+    r'|\b(news|updates)\s+and\s+analysis\s+(from|on|about)\b|^\s*all\s+(the\s+)?news\b', re.I)
 
 
 GNEWS_EDITION = '&hl=en-US&gl=US&ceid=US:en'  # always ask Google for the US English edition
@@ -119,8 +121,17 @@ FUNDISH_RE = re.compile(
     r'\b(funds?|private equity|venture|buyouts?|lps?|start-?ups?|portfolio|asset manage\w+)\b', re.I)
 
 
+# Early-stage startup funding rounds ("X raises $3M in Seed funding"). These are about the
+# startup, not about funds or investors, so they stay off the home page.
+STARTUP_ROUND_RE = re.compile(
+    r'\b(pre-?seed|seed\s+(round|funding|investment)|angel\s+round|series\s+[a-d]\b)', re.I)
+
+
 def is_relevant(story):
     """True if the story is about funds or investing (used to filter the home page)."""
+    if STARTUP_ROUND_RE.search(story.title) and not story.firms.all() and not FUNDISH_RE.search(
+            STARTUP_ROUND_RE.sub('', story.title)):
+        return False
     if CORP_RE.search(story.title) and not FUNDISH_RE.search(story.title):
         return False
     return bool(story.category_id or story.market_id or story.firms.all()
