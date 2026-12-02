@@ -14,27 +14,25 @@ class Command(BaseCommand):
     help = "Write a short AI overview for recent stories that have none (needs GROQ_API_KEY)"
 
     def add_arguments(self, parser):
-        parser.add_argument('--limit', type=int, default=12)
+        parser.add_argument('--limit', type=int, default=20)
 
-    def handle(self, *args, limit=12, **opts):
+    def handle(self, *args, limit=20, **opts):
         if not ai.enabled():
             self.stdout.write("GROQ_API_KEY is not set; skipping.")
             return
         since = timezone.now() - timedelta(days=3)
         done = tried = 0
         qs = Story.objects.filter(published__gte=since, overview='').order_by('-published')
-        for s in qs.prefetch_related('articles')[:150]:
+        for s in qs.select_related('category', 'market').prefetch_related('articles')[:150]:
             if tried >= limit:
                 break
             if not is_relevant(s):
                 continue
             excerpts = [clean_summary(a.summary, a.title) for a in s.articles.all()]
             excerpts = [e for e in excerpts if e]
-            if not excerpts:
-                continue
             tried += 1
             try:
-                text = ai.make_overview(s.title, excerpts)
+                text = ai.make_overview(s.title, excerpts, labels=ai.story_labels(s))
             except ai.RateLimited:
                 self.stdout.write("Rate limit reached; will continue next time.")
                 break

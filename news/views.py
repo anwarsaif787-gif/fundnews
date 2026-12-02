@@ -80,14 +80,13 @@ def story_page(request, pk):
         _ai_tried[story.pk] = time.time()
         excerpts = [clean_summary(a.summary, a.title) for a in arts]
         excerpts = [e for e in excerpts if e]
-        if excerpts:
-            try:
-                text = ai.make_overview(story.title, excerpts, timeout=8)
-            except Exception:
-                text = ''
-            if text:
-                story.overview = text
-                Story.objects.filter(pk=story.pk).update(overview=text)
+        try:
+            text = ai.make_overview(story.title, excerpts, timeout=8, labels=ai.story_labels(story))
+        except Exception:
+            text = ''
+        if text:
+            story.overview = text
+            Story.objects.filter(pk=story.pk).update(overview=text)
     notes = []
     for a in arts:
         title, pub = tidy(a.title, a.source.name)
@@ -289,7 +288,7 @@ def _run_refresh():
         call_command('fetch_news')
         call_command('organize')
         call_command('fill_summaries', limit=40)
-        call_command('ai_overviews', limit=12)
+        call_command('ai_overviews', limit=20)
     finally:
         _refresh_lock.release()
 
