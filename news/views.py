@@ -243,9 +243,17 @@ def subscribe(request):
     try:
         validate_email(email)
     except ValidationError:
-        return redirect('/?subscribed=invalid')
+        return redirect(_back(request) + '?subscribed=invalid')
     Subscriber.objects.get_or_create(email=email)
-    return redirect('/?subscribed=ok')
+    return redirect(_back(request) + '?subscribed=ok')
+
+
+def _back(request):
+    """Where to return after subscribing: the home page or the story the person was reading."""
+    nxt = request.POST.get('next', '')
+    if nxt.startswith('/story/') and '//' not in nxt and '?' not in nxt:
+        return nxt
+    return '/'
 
 
 def about(request):

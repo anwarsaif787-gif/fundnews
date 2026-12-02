@@ -20,6 +20,10 @@ class Command(BaseCommand):
         if not ai.enabled():
             self.stdout.write("GROQ_API_KEY is not set; skipping.")
             return
+        # Remove any overview that was cut off mid-sentence by an earlier version
+        for s in Story.objects.exclude(overview='').only('id', 'overview'):
+            if s.overview[-1] not in '.!?"\'”’)':
+                Story.objects.filter(pk=s.pk).update(overview='')
         since = timezone.now() - timedelta(days=3)
         done = tried = 0
         qs = Story.objects.filter(published__gte=since, overview='').order_by('-published')

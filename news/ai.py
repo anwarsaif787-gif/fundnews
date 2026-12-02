@@ -48,12 +48,16 @@ def make_overview(headline, excerpts, timeout=20, labels=''):
     if labels:
         material += f"\nLabels: {labels}"
     system = SYSTEM if excerpts else SYSTEM_HEADLINE
-    body = json.dumps({
-        'model': os.environ.get('GROQ_MODEL', DEFAULT_MODEL).strip() or DEFAULT_MODEL,
+    model = os.environ.get('GROQ_MODEL', DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    payload = {
+        'model': model,
         'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': material}],
         'temperature': 0.2,
-        'max_tokens': 400,
-    }).encode()
+        'max_tokens': 1500,
+    }
+    if 'gpt-oss' in model:
+        payload['reasoning_effort'] = 'low'  # keeps the model from using its whole budget on thinking
+    body = json.dumps(payload).encode()
     req = urllib.request.Request(API_URL, data=body, headers={
         'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
         'User-Agent': 'FundNews/1.0'})
@@ -64,9 +68,12 @@ def make_overview(headline, excerpts, timeout=20, labels=''):
         if e.code == 429:
             raise RateLimited()
         raise
-    text = (data['choices'][0]['message'].get('content') or '').strip()
+    choice = data['choices'][0]
+    if choice.get('finish_reason') == 'length':
+        return ''  # the answer was cut off; better no overview than half a sentence
+    text = (choice['message'].get('content') or '').strip()
     text = ' '.join(text.split())
-    if not text or text.upper().startswith('SKIP') or len(text) < 30:
+    if not text or text.upper().startswith('SKIP') or len(text) < 30 or text[-1] not in '.!?"\'”’)':
         return ''
     return text[:600]
 

@@ -299,3 +299,18 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 
 .story-text.overview { font-weight: 500; margin-bottom: 6px; }
 .ai-label { margin: 0 0 22px; font-size: .8rem; color: #7A4A55; }
+
+.story-actions { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin: 10px 0 30px; }
+.story-actions .read-lg { margin: 0; }
+.sub-pop { position: relative; }
+.sub-btn { list-style: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+           padding: 12px 20px; border: 2px solid var(--mocha); border-radius: 8px;
+           font-weight: 600; color: var(--mocha); background: transparent; }
+.sub-btn::-webkit-details-marker { display: none; }
+.sub-btn:hover, .sub-pop[open] .sub-btn { background: var(--mocha); color: var(--gold); }
+.sub-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 12px;
+            background: #FCF4EA; border: 1px solid #E3CFB8; border-radius: 8px; }
+.sub-form input { flex: 1 1 200px; padding: 10px 12px; border: 1px solid #C9AE96; border-radius: 6px; font: inherit; }
+.sub-form button { padding: 10px 16px; border: 0; border-radius: 6px; background: var(--mocha);
+                   color: var(--gold); font: inherit; font-weight: 600; cursor: pointer; }
+.sub-form button:hover { background: var(--amber); color: var(--mocha); }
