@@ -55,7 +55,7 @@ NOISE_RE = re.compile(
     r'|\b(startup\s+)?ecosystem\s+profile\b|\bprofile\s+20\d\d\b'
     r'|\b(company|startup|investor)\s+profile\b|\bfunding\s*(&|and)\s*investors\b'
     r'|^\s*latest\s+.{3,60}\bnews\s*\||(\|[^|]*){3,}'
-    r'|^\s*(the\s+)?latest\s+.{2,60}\bnews\b(\s+and\s+(analysis|updates|insights))?'
+    r'|^\s*(all\s+)?(the\s+)?latest\s+.{2,60}\bnews\b(\s+and\s+(analysis|updates|insights))?'
     r'|\b(news|updates)\s+and\s+analysis\s+(from|on|about)\b|^\s*all\s+(the\s+)?news\b', re.I)
 
 
@@ -125,13 +125,24 @@ FUNDISH_RE = re.compile(
 # startup, not about funds or investors, so they stay off the home page.
 STARTUP_ROUND_RE = re.compile(
     r'\b(pre-?seed|seed\s+(round|funding|investment)|angel\s+round|series\s+[a-d]\b)', re.I)
+# Small company raises with no series name: "X raises $5M to ...", "X raises $18M in Funding",
+# "Y to lead $1 billion round for new startup".
+SMALL_RAISE_RE = re.compile(
+    r'\braises?\s+(?:about\s+|over\s+)?[$€£]\s?[\d.,]+\s?(?:m|mn|million)\b'
+    r'|\bin\s+(?:seed\s+)?(?:funding|financing)\b|\bround\s+(?:for|of)\b', re.I)
+# Words that show the raise is a fund or investor raising money for investing.
+FUNDWORD_RE = re.compile(
+    r'\b(funds?|fundrais\w*|vehicles?|strategy|lps?|limited partners?|commitments?|hard cap|'
+    r'pension|endowment|buyouts?|private equity|private credit|asset manag\w+|secondar\w+)\b', re.I)
 
 
 def is_relevant(story):
     """True if the story is about funds or investing (used to filter the home page)."""
-    if STARTUP_ROUND_RE.search(story.title) and not story.firms.all() and not FUNDISH_RE.search(
-            STARTUP_ROUND_RE.sub('', story.title)):
-        return False
+    if not story.firms.all():
+        if STARTUP_ROUND_RE.search(story.title):
+            return False
+        if SMALL_RAISE_RE.search(story.title) and not FUNDWORD_RE.search(story.title):
+            return False
     if CORP_RE.search(story.title) and not FUNDISH_RE.search(story.title):
         return False
     return bool(story.category_id or story.market_id or story.firms.all()
