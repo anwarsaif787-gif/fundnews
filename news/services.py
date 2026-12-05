@@ -311,3 +311,65 @@ def process_article(article, ctx=None):
     article.category = category
     article.save(update_fields=['story', 'category'])
     return story
+
+
+# ---------- Fund closes table: manager and fund name read from a headline ----------
+
+FIRST_CLOSE_RE = re.compile(
+    r'\b(first|interim|initial|second|third|partial)\s+close\b|\bhalfway\b|\btargets?\b|\blaunch(?:es|ed)?\b|\bseeks?\b|\beyes?\b',
+    re.I)
+FINAL_CLOSE_RE = re.compile(r'\b(final close|clos(?:e|es|ed|ing)|hard[- ]cap|wraps?|completes?)\b', re.I)
+
+_VERBS = ('closes close closed closing raises raise raised secures secured hits lands completes announces launches '
+          'reaches holds wraps tops exceeds surpasses sets nears collects gathers garners gets nets bags '
+          'at with for to and its a an the new record largest biggest above after as of on in by from into over '
+          'sees seals scores nabs picks ups caps smashes million billion bn mn approximately about around over').split()
+_VERB_SET = set(_VERBS)
+_MANAGER_RE = re.compile(
+    r"^\s*(?:exclusive|update|breaking)[:\s-]*|\s+(?:" + '|'.join(
+        ['closes?', 'closed', 'raises?', 'raised', 'secures?', 'secured', 'hits', 'lands', 'completes', 'announces',
+         'launches', 'reaches', 'holds', 'wraps', 'tops', 'exceeds', 'surpasses', 'sets', 'nears', 'collects',
+         'gathers', 'garners', 'seals', 'scores', 'nabs', 'sees', 'smashes', 'wins']) + r")\b.*$", re.I)
+_FUND_RE = re.compile(
+    r"(?:\b[A-Za-z][\w&'’\-]*\s+){0,4}\b(?:fund|strategy|vehicle|partners|program|programme)\b"
+    r"(?:\s+(?:[IVXL]{1,5}\b|\d{1,2}[A-Za-z]?\b|LP\b|L\.P\.))?", re.I)
+
+
+def close_manager(story):
+    """Name of the manager behind a close: a tracked firm if one is tagged, otherwise the start of the headline."""
+    title = story.title
+    best = None
+    for f in story.firms.all():
+        names = [f.name] + [x.strip() for x in f.aliases.split(',') if x.strip()]
+        for n in names:
+            m = re.search(r'(?<![\w])' + re.escape(n) + r'(?![\w])', title, re.I)
+            if m and (best is None or m.start() < best[0]):
+                best = (m.start(), f.name)
+    if best:
+        return best[1]
+    head = _MANAGER_RE.sub('', title, count=0).strip(' :-\u2013\u2014"\'')
+    if 0 < len(head.split()) <= 8 and not re.search(r'[\d$€£]', head):
+        return head
+    return ''
+
+
+def close_fund_name(title):
+    """Fund name read from a headline ('Fund XV', 'debut buyout fund'). '' when none is found."""
+    m = _FUND_RE.search(title)
+    # Prefer a phrase ending in fund, strategy or vehicle over one that only ends in "Partners"
+    for m2 in _FUND_RE.finditer(title):
+        if re.search(r'(?:fund|strategy|vehicle|program|programme)\b', m2.group(0), re.I):
+            m = m2
+            break
+    if not m:
+        return ''
+    words = m.group(0).split()
+    cut = 0
+    for i, w in enumerate(words):
+        if w.lower().strip(",.;:") in _VERB_SET:
+            cut = i + 1
+    words = words[cut:]
+    text = ' '.join(words).strip()
+    if text.lower() in ('fund', 'partners', 'strategy', 'vehicle', ''):
+        return text.capitalize() if text and text.lower() != 'partners' else ''
+    return text

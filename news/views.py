@@ -24,7 +24,8 @@ from django.views.decorators.http import require_POST
 from .models import Article, Category, Event, Firm, Market, Source, Story, Subscriber
 from .summaries import fetch_description, probe
 from . import ai
-from .services import ROUND_RE, format_usd, is_fund_close, is_relevant, tidy
+from .services import (FINAL_CLOSE_RE, FIRST_CLOSE_RE, ROUND_RE, close_fund_name, close_manager,
+                       format_usd, is_fund_close, is_relevant, tidy)
 
 
 # ---------- helpers ----------
@@ -258,33 +259,53 @@ def events(request):
 # ---------- largest closes ----------
 
 def closes(request):
-    try:
-        days = int(request.GET.get('days', 30))
-    except ValueError:
-        days = 30
-    if days not in (7, 30, 90):
-        days = 30
-    since = timezone.now() - timedelta(days=days)
+    now = timezone.now()
+    days = request.GET.get('days', '30')
+    if days == 'ytd':
+        since, period = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0), 'ytd'
+    else:
+        try:
+            n = int(days)
+        except ValueError:
+            n = 30
+        n = n if n in (7, 30, 90) else 30
+        since, period = now - timedelta(days=n), str(n)
+    stage = 'all' if request.GET.get('stage') == 'all' else 'final'
+    market_slug = request.GET.get('market', '')
+
     qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising',
                            amount_usd__isnull=False)
+    if market_slug:
+        qs = qs.filter(market__slug=market_slug)
     rows = [s for s in qs if is_fund_close(s.title)]
+    if stage == 'final':
+        rows = [s for s in rows if FINAL_CLOSE_RE.search(s.title) and not FIRST_CLOSE_RE.search(s.title)]
     decorate(rows)
     rows.sort(key=lambda s: s.amount_usd, reverse=True)
+    total = sum(s.amount_usd for s in rows)
+    table = []
+    for s in rows[:50]:
+        table.append({
+            's': s, 'manager': close_manager(s) or s.publisher, 'fund': close_fund_name(s.title) or 'Not named',
+            'sources': s.article_count,
+        })
 
-    by_market = {}
-    for s in rows:
-        name = s.market.name if s.market else 'Other'
-        by_market[name] = by_market.get(name, 0) + s.amount_usd
-    ordered = sorted(by_market.items(), key=lambda kv: kv[1], reverse=True)
-    biggest = ordered[0][1] if ordered else 1
-    bars = [{'name': n, 'text': format_usd(v), 'pct': max(round(v / biggest * 100), 2)}
-            for n, v in ordered]
+    def link(**kw):
+        q = {'days': period, 'stage': stage, 'market': market_slug}
+        q.update(kw)
+        return '/closes/?' + '&'.join(f"{k}={v}" for k, v in q.items() if v)
 
+    periods = [('7', 'Past 7 days'), ('30', 'Past 30 days'), ('90', 'Past 90 days'), ('ytd', 'Year to date')]
+    all_markets = _ordered(Market.objects.all(), MARKET_ORDER)
     return render(request, 'news/closes.html', base_ctx(
-        request, section='closes', rows=rows[:15], bars=bars, days=days,
-        total_text=format_usd(sum(s.amount_usd for s in rows)) or '$0', count=len(rows),
-        heading='Largest fund closes',
-        sub='Fund sizes read from headlines of stories about closes and raises.'))
+        request, section='closes', table=table, count=len(rows), total_text=format_usd(total) or '$0',
+        period_links=[{'label': l, 'url': link(days=v), 'on': v == period} for v, l in periods],
+        market_links=[{'label': 'All', 'url': link(market=''), 'on': not market_slug}] +
+                     [{'label': m.name, 'url': link(market=m.slug), 'on': m.slug == market_slug} for m in all_markets],
+        stage_links=[{'label': 'Final closes', 'url': link(stage='final'), 'on': stage == 'final'},
+                     {'label': 'All closes', 'url': link(stage='all'), 'on': stage == 'all'}],
+        period_label=dict(periods)[period].lower(),
+        heading='Largest fund closes'))
 
 
 # ---------- newsletter, about, feed ----------

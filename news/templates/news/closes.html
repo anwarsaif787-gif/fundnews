@@ -1,66 +1,61 @@
 {% extends "news/base.html" %}
+{% block title %}Largest fund closes | Fund News{% endblock %}
 
 {% block content %}
-<div class="page">
-  <p class="switch">
-    <a href="/closes/?days=7" class="{% if days == 7 %}is-active{% endif %}">7 days</a>
-    <a href="/closes/?days=30" class="{% if days == 30 %}is-active{% endif %}">30 days</a>
-    <a href="/closes/?days=90" class="{% if days == 90 %}is-active{% endif %}">90 days</a>
-  </p>
+<div class="page closes-page">
+  <p class="closes-sub">Across private markets, by size. Every row is a close a publication reported, and links to that report.</p>
 
-  <section class="totals">
-    <p class="big">{{ total_text }}</p>
-    <p class="big-note">raised across {{ count }} fund close{{ count|pluralize }} in the past {{ days }} days</p>
-  </section>
+  <div class="closes-layout">
+    <aside class="filters" aria-label="Filters">
+      <div class="f-group"><h2>Period</h2>
+        {% for p in period_links %}<a href="{{ p.url }}" class="{% if p.on %}on{% endif %}">{{ p.label }}</a>{% endfor %}</div>
+      <div class="f-group"><h2>Market</h2>
+        {% for m in market_links %}<a href="{{ m.url }}" class="{% if m.on %}on{% endif %}">{{ m.label }}</a>{% endfor %}</div>
+      <div class="f-group"><h2>Stage</h2>
+        {% for st in stage_links %}<a href="{{ st.url }}" class="{% if st.on %}on{% endif %}">{{ st.label }}</a>{% endfor %}</div>
+    </aside>
 
-  {% if bars %}
-  <section class="chart" aria-label="Capital raised by market">
-    <h2>Capital raised, by market</h2>
-    <ul class="bars">
-      {% for b in bars %}
-      <li>
-        <span class="bar-name">{{ b.name }}</span>
-        <span class="bar-track"><span class="bar-fill" style="width: {{ b.pct }}%"></span></span>
-        <span class="bar-val">{{ b.text }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
+    <section class="rank-wrap">
+      <div class="rank-head">
+        <h2>Largest closes, {{ period_label }}</h2>
+        <span class="rank-total">{{ count }} close{{ count|pluralize }} &middot; {{ total_text }}</span>
+      </div>
+      {% if table %}
+      <div class="rank-scroll">
+      <table class="rank">
+        <thead>
+          <tr><th class="n">#</th><th>Manager</th><th class="c-fund">Fund</th><th class="num">Size</th>
+              <th class="c-market">Market</th><th>Reported</th><th class="c-source">Source</th></tr>
+        </thead>
+        <tbody>
+          {% for r in table %}
+          <tr>
+            <td class="n">{{ forloop.counter }}</td>
+            <td class="mgr"><a href="{{ r.s.url }}">{{ r.manager }}</a></td>
+            <td class="c-fund fund">{{ r.fund }}</td>
+            <td class="num size">{{ r.s.amount_text }}</td>
+            <td class="c-market">{{ r.s.market.name|default:"Other" }}</td>
+            <td class="date">{{ r.s.published|date:"M j" }}</td>
+            <td class="c-source"><a class="srcl" href="{{ r.s.link }}" target="_blank" rel="noopener">{{ r.s.publisher }}</a>{% if r.sources > 1 %} <span class="nsrc">{{ r.sources }} sources</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="empty">No closes match these filters yet. Try a longer period, a different market, or All closes.</p>
+      {% endif %}
 
-  <section class="table-wrap">
-    <h2>Fund closes</h2>
-    <table class="closes">
-      <thead>
-        <tr><th>Fund or manager</th><th>Market</th><th class="num">Size</th><th>Date</th><th class="num">Reports</th></tr>
-      </thead>
-      <tbody>
-        {% for s in rows %}
-        <tr>
-          <td>
-            <a href="{{ s.url }}">{{ s.title }}</a>
-            <span class="src">{% for f in s.firms.all %}{{ f.name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ s.publisher }}{% endfor %}</span>
-          </td>
-          <td>{{ s.market.name|default:"Other" }}</td>
-          <td class="num"><b>{{ s.amount_text }}</b></td>
-          <td>{{ s.published|date:"j M" }}</td>
-          <td class="num">{{ s.article_count }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </section>
-  {% else %}
-  <p class="empty">No fund closes found for this period yet. Collect more news with <code>python manage.py fetch_news</code>.</p>
-  {% endif %}
-
-  <section class="method">
-    <h2>How this is counted</h2>
-    <ul>
-      <li><b>In:</b> stories in the Fundraising topic whose headline says a fund closed, raised or secured money and states a size.</li>
-      <li><b>Out:</b> targets and rumours, such as "eyes" or "targets", until a close is reported.</li>
-      <li><b>One fund, one count:</b> reports of the same event are grouped. When reports give different sizes, the lower one is used.</li>
-      <li><b>Sizes:</b> read from headlines by a simple rule, so some may be wrong. Euros and pounds are converted to dollars at rough fixed rates.</li>
-    </ul>
-  </section>
+      <section class="method">
+        <h2>How this is counted</h2>
+        <ul>
+          <li><b>In:</b> stories in the Fundraising topic whose headline says a fund closed, raised or secured money and states a size. Final closes leave out first and interim closes.</li>
+          <li><b>Out:</b> targets and rumours, such as &ldquo;eyes&rdquo; or &ldquo;targets&rdquo;, until a close is reported.</li>
+          <li><b>One fund, one count:</b> reports of the same event are grouped. When reports give different sizes, the lower one is used.</li>
+          <li><b>Names and sizes:</b> manager, fund and size are read from headlines by simple rules, so some may be wrong or show &ldquo;Not named&rdquo;. Euros and pounds are converted to dollars at rough fixed rates.</li>
+        </ul>
+      </section>
+    </section>
+  </div>
 </div>
 {% endblock %}

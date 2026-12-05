@@ -351,3 +351,44 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .topic-block .srcs a.chip { border-bottom: 3px solid var(--line); }
 .topic-block .srcs a.from:hover, .topic-block .srcs a.chip:hover { text-decoration: underline; }
 .topic-block .srcs .more { font-weight: 400; }
+
+/* ---------- Fund closes page ---------- */
+.closes-page { max-width: var(--wrap); }
+.closes-sub { margin: 0 0 26px; font-style: italic; color: #6E4450; max-width: 70ch; }
+.closes-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; align-items: start; }
+.filters { position: sticky; top: 20px; }
+.f-group { margin: 0 0 26px; }
+.f-group h2 { margin: 0 0 8px; padding-top: 8px; border-top: 3px solid #000; font-family: var(--sans); font-size: .85rem; font-weight: 700; color: #000; }
+.f-group a { display: block; padding: 5px 8px; margin: 1px 0; font-size: .92rem; text-decoration: none; color: #3B2B2E; border-radius: 3px; }
+.f-group a:hover { color: #000; background: rgba(86, 14, 28, .08); }
+.f-group a.on { background: var(--mocha); color: var(--gold); font-weight: 600; }
+.rank-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
+             padding-bottom: 8px; border-bottom: 3px solid #000; }
+.rank-head h2 { margin: 0; font-family: var(--serif); font-size: 1.25rem; color: #000; }
+.rank-total { font-size: .85rem; color: #6E4450; font-variant-numeric: tabular-nums; }
+.rank-scroll { overflow-x: auto; }
+.rank { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.rank th { text-align: left; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+           color: #6E4450; padding: 12px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.rank td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rank .n { width: 28px; color: #8A6A72; font-variant-numeric: tabular-nums; font-size: .8rem; }
+.rank .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rank .size { font-weight: 700; color: #000; }
+.rank .mgr a { font-family: var(--serif); font-weight: 700; font-size: 1.02rem; text-decoration: none; color: #000; }
+.rank .mgr a:hover { color: var(--amber-ink); text-decoration: underline; }
+.rank .fund { color: #4A3A3D; min-width: 11rem; }
+.rank .date { white-space: nowrap; color: #4A3A3D; }
+.rank td.c-market { color: #4A3A3D; white-space: nowrap; }
+.rank .srcl { font-weight: 600; color: #000; text-decoration: underline; text-decoration-thickness: 2px;
+              text-decoration-color: var(--line); text-underline-offset: 3px; }
+.rank .srcl:hover { text-decoration-color: var(--rose); }
+.rank .nsrc { color: #6E4450; font-size: .82rem; white-space: nowrap; }
+.rank tbody tr:nth-child(10) td { border-bottom: 3px solid var(--line); }
+@media (max-width: 860px) {
+  .closes-layout { grid-template-columns: 1fr; gap: 20px; }
+  .filters { position: static; display: flex; flex-wrap: wrap; gap: 4px 28px; }
+  .f-group { margin: 0; }
+  .f-group a { display: inline-block; margin-right: 4px; }
+  .c-fund, .c-market { display: none; }
+}
+@media (max-width: 560px) { .c-source { display: none; } }
