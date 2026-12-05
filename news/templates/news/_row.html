@@ -5,6 +5,7 @@
   </time>
   <div class="what">
     <a class="headline" href="{{ s.url }}">{{ s.title }}</a>
+    {% if s.blurb %}<p class="blurb">{{ s.blurb }}{% if s.blurb_ai %} <span class="ai-chip">AI summary</span>{% endif %}</p>{% endif %}
     <p class="by">
       <span class="pub">{{ s.publisher }}</span>
       {% if s.also %}

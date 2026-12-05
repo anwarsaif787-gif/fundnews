@@ -32,6 +32,22 @@ def story_qs():
             .prefetch_related('articles__source', 'firms'))
 
 
+def story_blurb(story, limit=240):
+    """One short paragraph to show under a headline: the AI overview if there is one, otherwise
+    the first publisher excerpt. Returns (text, is_ai)."""
+    if story.overview:
+        text, is_ai = story.overview, True
+    else:
+        text, is_ai = '', False
+        for a in sorted(story.articles.all(), key=lambda a: a.published):
+            text = clean_summary(a.summary, a.title)
+            if text:
+                break
+    if len(text) > limit:
+        text = text[:limit].rsplit(' ', 1)[0].rstrip(' ,;:-') + '…'
+    return text, is_ai
+
+
 def decorate(stories):
     """Add 'also reported by' publishers and a readable fund size to each story."""
     for s in stories:
@@ -43,6 +59,7 @@ def decorate(stories):
                 seen.add(pub)
                 s.also.append({'publisher': pub, 'link': a.link})
         s.amount_text = format_usd(s.amount_usd)
+        s.blurb, s.blurb_ai = story_blurb(s)
         pks = [a.pk for a in s.articles.all()]
         s.url = f"/story/{min(pks)}/" if pks else s.link
     return stories

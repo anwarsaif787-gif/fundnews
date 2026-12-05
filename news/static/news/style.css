@@ -321,3 +321,10 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .feed-head h2, .layout .headline, .layout .when .day, .layout .also,
 .rail h2, .rail li a span, .signup p { color: #000; }
 .topic-block li a:hover, .layout a.headline:hover, .layout .also a:hover { color: var(--amber-ink); }
+
+/* ---------- One-paragraph summaries under headlines ---------- */
+.lead h1.has-blurb { margin-bottom: 16px; }
+.lead-blurb { margin: 0 0 26px; max-width: 58ch; font-size: 1.08rem; line-height: 1.6; color: rgba(246, 234, 220, .9); }
+.blurb { margin: 8px 0 0; max-width: 68ch; font-size: .98rem; line-height: 1.55; color: #2B1A1D; }
+.ai-chip { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px;
+           font-size: .72rem; line-height: 1.5; opacity: .75; white-space: nowrap; }
