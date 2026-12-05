@@ -22,7 +22,6 @@ DIRECT = [
 # (name, domain) or (name, domain, days). Quiet sites use a longer window so the list is not empty.
 SITE_SEARCH = [
     ('PE Hub', 'pehub.com'),
-    ('Private Equity Real Estate', 'perenews.com', 30),
     ('Buyouts', 'buyoutsinsider.com'),
     ('Institutional Investor', 'institutionalinvestor.com'),
     ('Infrastructure Investor', 'infrastructureinvestor.com'),
@@ -35,11 +34,9 @@ SITE_SEARCH = [
     ('Financial News London', 'fnlondon.com'),
     ('The Deal', 'thedeal.com'),
     ('DealStreetAsia', 'dealstreetasia.com'),
-    ('AVCJ', 'avcj.com', 30),
     ('Sifted', 'sifted.eu'),
     ('Tech.eu', 'tech.eu'),
     ('EU-Startups', 'eu-startups.com'),
-    ('FINalternatives', 'finalternatives.com', 30),
     ('Hedgeweek', 'hedgeweek.com'),
     ('FundFire', 'fundfire.com'),
     ('With Intelligence', 'withintelligence.com'),
@@ -50,9 +47,7 @@ SITE_SEARCH = [
     ('Private Equity International', 'privateequityinternational.com', 30),
     ('Private Equity News', 'penews.com', 30),
     ('PitchBook News', 'pitchbook.com', 30),
-    ('Mergermarket', 'mergermarket.com', 30),
     ('Private Equity Info', 'privateequityinfo.com', 30),
-    ('Private Equity Insights', 'pe-insights.com', 30),
 ]
 
 # Big general outlets: only their private markets stories (keywords keep the noise out).
@@ -70,7 +65,6 @@ BIG_OUTLETS = [
     ('The Economist', 'economist.com'),
     ('NYT DealBook', 'nytimes.com'),
     ('VentureBeat', 'venturebeat.com'),
-    ('StrictlyVC', 'strictlyvc.com'),
     ('GeekWire', 'geekwire.com'),
     ('SiliconANGLE', 'siliconangle.com'),
     ('The Information', 'theinformation.com'),
@@ -78,6 +72,9 @@ BIG_OUTLETS = [
 
 # StrictlyVC is a newsletter, so it also gets the longer window.
 BIG_OUTLETS_30D = {'strictlyvc.com'}
+
+# Google News returned nothing at all for these sites (tested on the live site), so they are dropped.
+EMPTY = ['AVCJ', 'FINalternatives', 'Mergermarket', 'Private Equity Insights', 'Private Equity Real Estate', 'StrictlyVC']
 
 # India-focused sources the site no longer uses (it is a global site).
 REMOVE = ['Inc42', 'Entrackr', 'YourStory']
@@ -105,6 +102,8 @@ class Command(BaseCommand):
         for name in REMOVE:
             Source.objects.filter(name__istartswith=name).delete()
         Source.objects.filter(feed_url__in=OLD_ADDRESSES).delete()
+        for name in EMPTY:
+            Source.objects.filter(name__startswith=name + ' (via Google News)').delete()
         added = 0
         for name, url in DIRECT:
             _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': name})
@@ -131,7 +130,7 @@ class Command(BaseCommand):
             chunks = list(batches(items, size))
             for i, chunk in enumerate(chunks, 1):
                 sites = ' OR '.join(f'site:{d}' for _, d in chunk)
-                url = gnews_url(f'({sites}){extra} when:2d')
+                url = gnews_url(f'({sites}){extra} when:1d')
                 _, new = Source.objects.get_or_create(
                     feed_url=url, defaults={'name': f'More sources, {label} {i} of {len(chunks)} (via Google News)'})
                 added += new
