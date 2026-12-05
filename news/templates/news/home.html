@@ -47,9 +47,11 @@
     <h2><a href="/category/{{ sec.name }}/">{{ sec.name }}</a></h2>
     <ul>
       {% for s in sec.stories %}
-      <li>
-        <a href="{{ s.url }}">{{ s.title_html }}</a>
-        <span class="src">{{ s.publisher }}{% if s.amount_text %}, {{ s.amount_text }}{% endif %}</span>
+      <li class="item">
+        <p class="k"><span>{{ s.market.name|default:sec.name }}</span>{% if s.amount_text %}<span class="k-amt">{{ s.amount_text }}</span>{% endif %}</p>
+        <a class="t" href="{{ s.url }}">{{ s.title_html }}</a>
+        {% if s.blurb %}<p class="item-blurb">{{ s.blurb|truncatewords:24 }}</p>{% endif %}
+        <p class="srcs">{% for f in s.firms.all|slice:":1" %}<a class="chip" href="/firms/{{ f.slug }}/">{{ f.name }}</a>{% endfor %}<a class="from" href="{{ s.link }}" target="_blank" rel="noopener">{{ s.publisher }} &#8599;</a>{% if s.also %}<span class="more">and {{ s.also|length }} other{{ s.also|length|pluralize }}</span>{% endif %}</p>
       </li>
       {% endfor %}
     </ul>

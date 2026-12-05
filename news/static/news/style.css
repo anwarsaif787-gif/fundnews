@@ -337,3 +337,17 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .topic-block h2 { margin: 0; padding: 12px 0 8px; border-bottom: 0; font-size: 1.1rem; }
 .topic-block li { padding: 11px 0; }
 .topic-block li a strong, .layout .headline strong { font-weight: 700; }
+
+/* ---------- Richer items inside the topic lists ---------- */
+.topic-block li.item { padding: 14px 0 16px; }
+.topic-block .k { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 6px;
+                  font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--amber-ink); }
+.topic-block .k-amt { letter-spacing: .02em; text-transform: none; }
+.topic-block li a.t { display: block; font-family: var(--serif); font-weight: 400; font-size: 1.12rem; line-height: 1.28; color: #000; }
+.topic-block li a.t strong { font-weight: 700; }
+.topic-block .item-blurb { margin: 8px 0 0; font-size: .9rem; line-height: 1.5; color: #4A3A3D; }
+.topic-block .srcs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 0 0; font-size: .82rem; color: #4A3A3D; }
+.topic-block .srcs a { font-weight: 600; text-decoration: none; color: #000; }
+.topic-block .srcs a.chip { border-bottom: 3px solid var(--line); }
+.topic-block .srcs a.from:hover, .topic-block .srcs a.chip:hover { text-decoration: underline; }
+.topic-block .srcs .more { font-weight: 400; }
