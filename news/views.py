@@ -143,11 +143,21 @@ def story_page(request, pk):
         latest=latest, heading=story.title))
 
 
+TOPIC_ORDER = ['Fundraising', 'LPs', 'Deals', 'Regulation', 'Service providers', 'People']
+MARKET_ORDER = ['Private equity', 'Private credit', 'Real estate', 'Infrastructure', 'Hedge funds', 'Secondaries', 'Venture capital']
+
+
+def _ordered(items, wanted):
+    """Put the names in 'wanted' first, in that order. The rest follow in their usual order."""
+    rank = {n.lower(): i for i, n in enumerate(wanted)}
+    return sorted(items, key=lambda x: rank.get(x.name.lower(), len(wanted)))
+
+
 def base_ctx(request, section='news', **extra):
     ctx = {
         'section': section,
-        'categories': Category.objects.annotate(n=Count('story')),
-        'markets': Market.objects.annotate(n=Count('story')),
+        'categories': _ordered(Category.objects.annotate(n=Count('story')), TOPIC_ORDER),
+        'markets': _ordered(Market.objects.annotate(n=Count('story')), MARKET_ORDER),
         'total': Story.objects.count(),
         'q': request.GET.get('q', '').strip(),
         'subscribed': request.GET.get('subscribed'),
@@ -187,7 +197,7 @@ def home(request):
     feed = [s for s in recent if s.id not in shown][:30]
 
     sections = []
-    for c in Category.objects.all():
+    for c in _ordered(Category.objects.all(), TOPIC_ORDER):
         stories = [s for s in recent if s.category_id == c.id][:5]
         if stories:
             sections.append({'name': c.name, 'stories': stories})
