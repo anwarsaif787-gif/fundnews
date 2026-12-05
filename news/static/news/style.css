@@ -392,3 +392,7 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
   .c-fund, .c-market { display: none; }
 }
 @media (max-width: 560px) { .c-source { display: none; } }
+
+/* ---------- Black summary text on story pages ---------- */
+.story-text { color: #000; }
+.story-text.muted { color: #4A3A3D; }
