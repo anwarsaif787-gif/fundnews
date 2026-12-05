@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from news.models import Source
-from news.more_sources import GENERAL, JDSUPRA, NICHE
+from news.more_sources import GENERAL, JDSUPRA, MANAGERS, MANAGERS_BROAD, NICHE
 from news.services import gnews_url, upgrade_google_urls
 
 # Direct feeds. Some come from the client's source tracker (listed or confirmed there),
@@ -125,12 +125,13 @@ class Command(BaseCommand):
         """Extra publishers: several sites per Google News search, so there are few requests."""
         Source.objects.filter(name__startswith='More sources').delete()
         added = 0
-        groups = [('finance', NICHE, '', 5), ('general', GENERAL, ' ' + KEYWORDS, 6)]
-        for label, items, extra, size in groups:
+        groups = [('finance', NICHE, '', 5, '1d'), ('general', GENERAL, ' ' + KEYWORDS, 6, '1d'),
+                  ('managers', MANAGERS, '', 5, '7d'), ('managers (broad sites)', MANAGERS_BROAD, ' ' + KEYWORDS, 6, '7d')]
+        for label, items, extra, size, window in groups:
             chunks = list(batches(items, size))
             for i, chunk in enumerate(chunks, 1):
                 sites = ' OR '.join(f'site:{d}' for _, d in chunk)
-                url = gnews_url(f'({sites}){extra} when:1d')
+                url = gnews_url(f'({sites}){extra} when:{window}')
                 _, new = Source.objects.get_or_create(
                     feed_url=url, defaults={'name': f'More sources, {label} {i} of {len(chunks)} (via Google News)'})
                 added += new

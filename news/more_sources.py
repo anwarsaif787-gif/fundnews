@@ -96,3 +96,43 @@ JDSUPRA = 'jdsupra.com'
 # longer blocked. (See INDIA_PUBLISHERS in services.py.)
 UNBLOCK = ['Indian Startup Times', 'Moneycontrol', 'Business Standard', 'The Economic Times', 'Economic Times',
            'Financial Express', 'The Financial Express', 'CNBC TV18', 'CNBCTV18', 'Fortune India', 'VCCircle']
+
+# Investment managers' own newsrooms (the 100 managers in the PMW tracker). Google News lists the
+# stories it has indexed from each firm's website. Firms whose websites cover many other things
+# are in MANAGERS_BROAD and only show private markets stories.
+MANAGERS = [
+    ('Blackstone', 'blackstone.com'), ('KKR', 'kkr.com'), ('EQT', 'eqtgroup.com'), ('Ares Management', 'aresmgmt.com'),
+    ('The Carlyle Group', 'carlyle.com'), ('Apollo', 'apollo.com'), ('TPG', 'tpg.com'), ('CVC Capital Partners', 'cvc.com'),
+    ('Blue Owl Capital', 'blueowl.com'), ('Bain Capital', 'baincapital.com'), ('Advent International', 'adventinternational.com'),
+    ('Ardian', 'ardian.com'), ('Partners Group', 'partnersgroup.com'), ('General Atlantic', 'generalatlantic.com'),
+    ('Warburg Pincus', 'warburgpincus.com'), ('Thoma Bravo', 'thomabravo.com'), ('Silver Lake', 'silverlake.com'),
+    ('Vista Equity Partners', 'vistaequitypartners.com'), ('Hg', 'hgcapital.com'), ('Hellman & Friedman', 'hf.com'),
+    ('Clayton, Dubilier & Rice', 'cdr-inc.com'), ('Clearlake Capital', 'clearlake.com'),
+    ('Leonard Green & Partners', 'leonardgreen.com'), ('Veritas Capital', 'veritascapital.com'), ('TA Associates', 'ta.com'),
+    ('Stone Point Capital', 'stonepoint.com'), ('Cerberus', 'cerberus.com'), ('Centerbridge Partners', 'centerbridge.com'),
+    ('GTCR', 'gtcr.com'), ('Francisco Partners', 'franciscopartners.com'), ('Apax Partners', 'apax.com'),
+    ('Permira', 'permira.com'), ('Cinven', 'cinven.com'), ('Bridgepoint', 'bridgepoint.eu'), ('IK Partners', 'ikpartners.com'),
+    ('PAI Partners', 'paipartners.com'), ('Eurazeo', 'eurazeo.com'), ('CapVest', 'capvest.com'),
+    ('HPS Investment Partners', 'hpspartners.com'), ('Oaktree', 'oaktreecapital.com'), ('Golub Capital', 'golubcapital.com'),
+    ('Antares Capital', 'antares.com'), ('BlueBay', 'bluebay.com'), ('ICG', 'icgam.com'), ('Hayfin', 'hayfin.com'),
+    ('Barings', 'barings.com'), ('H.I.G. Capital', 'hig.com'), ('Benefit Street Partners', 'benefitstreetpartners.com'),
+    ('Monroe Capital', 'monroecap.com'), ('Churchill Asset Management', 'churchillam.com'), ('Crescent Capital', 'crescentcap.com'),
+    ('Sixth Street', 'sixthstreet.com'), ('Pemberton', 'pembertonam.com'), ('Northleaf Capital', 'northleafcapital.com'),
+    ('Global Infrastructure Partners', 'global-infra.com'), ('Stonepeak', 'stonepeak.com'), ('I Squared Capital', 'isquaredcapital.com'),
+    ('DigitalBridge', 'digitalbridge.com'), ('IFM Investors', 'ifminvestors.com'), ('Antin', 'antin-ip.com'), ('Actis', 'act.is'),
+    ('Copenhagen Infrastructure Partners', 'cip.com'), ('Energy Capital Partners', 'ecpartners.com'), ('Quinbrook', 'quinbrook.com'),
+    ('Infravia', 'infraviacapital.com'), ('Basalt Infrastructure', 'basaltinfra.com'), ('Starwood Capital', 'starwoodcapital.com'),
+    ('BentallGreenOak', 'bentallgreenoak.com'), ('Clarion Partners', 'clarionpartners.com'), ('HarbourVest', 'harbourvest.com'),
+    ('Lexington Partners', 'lexingtonpartners.com'), ('StepStone', 'stepstonegroup.com'), ('Hamilton Lane', 'hamiltonlane.com'),
+    ('Pantheon', 'pantheon.com'), ('AlpInvest', 'alpinvest.com'), ('Adams Street Partners', 'adamsstreetpartners.com'),
+    ('GCM Grosvenor', 'gcmgrosvenor.com'), ('Summit Partners', 'summitpartners.com'), ('NEA', 'nea.com'),
+    ('Coatue', 'coatue.com'), ('B Capital', 'bcapgroup.com'),
+]
+MANAGERS_BROAD = [
+    ('Goldman Sachs', 'goldmansachs.com'), ('Brookfield', 'brookfield.com'), ('Macquarie', 'macquarie.com'),
+    ('Hines', 'hines.com'), ('Prologis', 'prologis.com'), ('Greystar', 'greystar.com'), ('CBRE Investment Management', 'cbreim.com'),
+    ('Nuveen', 'nuveen.com'), ('LaSalle Investment Management', 'lasalle.com'), ('AEW', 'aew.com'),
+    ('Neuberger Berman', 'nb.com'), ('Insight Partners', 'insightpartners.com'), ('Andreessen Horowitz', 'a16z.com'),
+    ('Sequoia Capital', 'sequoiacap.com'), ('General Catalyst', 'generalcatalyst.com'), ('Lightspeed', 'lsvp.com'),
+    ('Bessemer Venture Partners', 'bvp.com'), ('Battery Ventures', 'battery.com'),
+]
