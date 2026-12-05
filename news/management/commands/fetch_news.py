@@ -1,4 +1,5 @@
 import feedparser
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from time import mktime
 from django.core.management.base import BaseCommand
@@ -13,8 +14,19 @@ class Command(BaseCommand):
         ctx = load_context()
         added = 0
 
-        for source in Source.objects.all():
-            feed = feedparser.parse(source.feed_url, agent=FEED_AGENT)
+        sources = list(Source.objects.all())
+
+        def load(src):
+            try:
+                return feedparser.parse(src.feed_url, agent=FEED_AGENT)
+            except Exception:
+                return feedparser.FeedParserDict(entries=[])
+
+        # Download the feeds six at a time (the slow part), then store the articles one by one.
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            feeds = list(pool.map(load, sources))
+
+        for source, feed in zip(sources, feeds):
             self.stdout.write(f"{source.name}: {len(feed.entries)} items found")
 
             # One database question per feed, not one per article.

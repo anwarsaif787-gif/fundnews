@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from news.models import Source
+from news.more_sources import GENERAL, JDSUPRA, NICHE
 from news.services import gnews_url, upgrade_google_urls
 
 # Direct feeds. Some come from the client's source tracker (listed or confirmed there),
@@ -79,7 +80,7 @@ BIG_OUTLETS = [
 BIG_OUTLETS_30D = {'strictlyvc.com'}
 
 # India-focused sources the site no longer uses (it is a global site).
-REMOVE = ['Inc42', 'Entrackr', 'VCCircle', 'YourStory']
+REMOVE = ['Inc42', 'Entrackr', 'YourStory']
 
 # Feeds that tested as empty or blocked on the live site. Removed by exact address.
 OLD_ADDRESSES = [
@@ -89,6 +90,11 @@ OLD_ADDRESSES = [
     'avcj.com', 'finalternatives.com', 'perenews.com', 'venturecapitaljournal.com', 'mergermarket.com',
     'privateequityinfo.com', 'pe-insights.com', 'buyouts.com')] + [
     gnews_url(f'site:strictlyvc.com {KEYWORDS} when:7d')]
+
+
+def batches(items, size):
+    for i in range(0, len(items), size):
+        yield items[i:i + size]
 
 
 class Command(BaseCommand):
@@ -113,4 +119,23 @@ class Command(BaseCommand):
             url = gnews_url(f'site:{domain} {KEYWORDS} when:{days}d')
             _, new = Source.objects.get_or_create(feed_url=url, defaults={'name': f'{name} (via Google News)'})
             added += new
+        added += self.add_more_sources()
         self.stdout.write(f"Added {added} feeds. Now run: python manage.py check_feeds")
+
+    def add_more_sources(self):
+        """Extra publishers: several sites per Google News search, so there are few requests."""
+        Source.objects.filter(name__startswith='More sources').delete()
+        added = 0
+        groups = [('finance', NICHE, '', 5), ('general', GENERAL, ' ' + KEYWORDS, 6)]
+        for label, items, extra, size in groups:
+            chunks = list(batches(items, size))
+            for i, chunk in enumerate(chunks, 1):
+                sites = ' OR '.join(f'site:{d}' for _, d in chunk)
+                url = gnews_url(f'({sites}){extra} when:2d')
+                _, new = Source.objects.get_or_create(
+                    feed_url=url, defaults={'name': f'More sources, {label} {i} of {len(chunks)} (via Google News)'})
+                added += new
+        url = gnews_url(f'site:{JDSUPRA} {KEYWORDS} when:7d')
+        _, new = Source.objects.get_or_create(
+            feed_url=url, defaults={'name': 'More sources, law firm alerts via JD Supra (via Google News)'})
+        return added + new

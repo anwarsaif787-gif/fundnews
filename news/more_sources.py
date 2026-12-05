@@ -1,0 +1,98 @@
+"""Extra publishers, from the list of sources another news site (FundOpsHQ) credited in the last 30 days.
+
+We only have each publisher's name, not a feed address, so Google News lists their recent
+headlines. Several sites share one search to keep the number of requests small.
+Some domains below are best guesses. The staff page /test-feeds/ shows which searches return items.
+"""
+
+# Finance and private markets publications: every story they publish is considered.
+NICHE = [
+    ('ABF Journal', 'abfjournal.com'), ('Africa Private Equity News', 'africaprivateequitynews.com'),
+    ('Agri Investor', 'agriinvestor.com'), ('Alternatives Watch', 'alternativeswatch.com'),
+    ('AMWatch', 'amwatch.com'), ('Asset Servicing Times', 'assetservicingtimes.com'),
+    ('BeBeez International', 'bebeez.eu'), ('capital-riesgo.es', 'capital-riesgo.es'),
+    ('Chief Investment Officer', 'ai-cio.com'), ('Citywire', 'citywire.com'), ('Dealroom', 'dealroom.co'),
+    ('Fund Selector Asia', 'fundselectorasia.com'), ('Global Venturing', 'globalventuring.com'),
+    ('HedgeCo', 'hedgeco.net'), ('Idéal Investisseur', 'ideal-investisseur.fr'),
+    ('Investment Week', 'investmentweek.co.uk'), ('Investors in Healthcare', 'investorsinhealthcare.com'),
+    ('IO+', 'ioplus.nl'), ('IPE Real Assets', 'ipe-realassets.com'), ('IREI', 'irei.com'),
+    ('KED Global', 'kedglobal.com'), ('Mingtiandi', 'mingtiandi.com'),
+    ('New Private Markets', 'newprivatemarkets.com'), ('PEI Secondaries Investor', 'secondariesinvestor.com'),
+    ('Pensions Expert', 'pensions-expert.com'), ('Private Funds CFO', 'privatefundscfo.com'),
+    ('SecondaryLink', 'secondarylink.com'), ('Sovereign Wealth Fund Institute', 'swfinstitute.org'),
+    ('Tech Funding News', 'techfundingnews.com'), ('The Secondary Brief', 'thesecondarybrief.com'),
+    ('The Drawdown', 'thedrawdown.com'), ('The TRADE', 'thetradenews.com'),
+    ('Wealth Briefing', 'wealthbriefing.com'), ('Wealth Management', 'wealthmanagement.com'),
+    ('RankiaPro', 'rankiapro.com'), ('Pam Insight', 'pam-insight.com'), ('Markets Group', 'marketsgroup.org'),
+    ('Leaders League', 'leadersleague.com'), ('Legal Desire', 'legaldesire.com'),
+    ('The Global Legal Post', 'globallegalpost.com'), ('Commercial Observer', 'commercialobserver.com'),
+    ('EdgeProp', 'edgeprop.sg'), ('Green Street News', 'greenstreetnews.com'), ('Property Week', 'propertyweek.com'),
+    ('Moneycontrol', 'moneycontrol.com'), ('VCCircle', 'vccircle.com'), ('Cafemutual', 'cafemutual.com'),
+    ('Indian Startup Times', 'indianstartuptimes.com'), ('EquityBulls', 'equitybulls.com'),
+    ('Kalkine India', 'kalkinemedia.com'), ('KNN India', 'knnindia.co.in'),
+    ('Business Standard', 'business-standard.com'), ('The Economic Times', 'economictimes.indiatimes.com'),
+    ('The Financial Express', 'financialexpress.com'), ('Fortune India', 'fortuneindia.com'),
+    ('CNBC TV18', 'cnbctv18.com'), ('Briefs Finance', 'briefsfinance.com'), ('FIN News', 'finnews.com'),
+]
+
+# General business, tech, legal and industry sites: only their private markets stories.
+GENERAL = [
+    ('3News', '3news.com'), ('Ada Derana Biz English', 'bizenglish.adaderana.lk'), ('AFR', 'afr.com'),
+    ('Africa Sustainability Matters', 'africasustainabilitymatters.com'), ('AI Insider', 'theaiinsider.tech'),
+    ('Aju Press', 'ajupress.com'), ('Altcoin Buzz', 'altcoinbuzz.io'), ('Argaam', 'argaam.com'),
+    ('Artificial Lawyer', 'artificiallawyer.com'), ('Asian Legal Business', 'legalbusinessonline.com'),
+    ('Asian Power', 'asian-power.com'), ('Atalayar', 'atalayar.com'), ('Autocar Professional', 'autocarpro.com'),
+    ('Banking Dive', 'bankingdive.com'), ('Benzinga', 'benzinga.com'), ('billionaires.africa', 'billionaires.africa'),
+    ('Bizna Kenya', 'biznakenya.com'), ('Business Wire', 'businesswire.com'), ('BusinessCloud', 'businesscloud.co.uk'),
+    ('BW Disrupt', 'bwdisrupt.businessworld.in'), ('Canada Infrastructure Bank', 'cib-bic.ca'),
+    ('Canadian Manufacturing', 'canadianmanufacturing.com'), ('CFOtech Australia', 'cfotech.com.au'),
+    ('Chainwire', 'chainwire.org'), ('Channel Eye', 'channeleye.media'), ('citybiz', 'citybiz.co'),
+    ('Clearlake Capital', 'clearlake.com'), ('connectmoney.com', 'connectmoney.com'),
+    ("Crain's Cleveland", 'crainscleveland.com'), ('Crypto Briefing', 'cryptobriefing.com'),
+    ('cryptonews.net', 'cryptonews.net'), ('CVC Capital Partners', 'cvc.com'),
+    ('Data Center Dynamics', 'datacenterdynamics.com'), ('Disrupt Africa', 'disrupt-africa.com'),
+    ('EIN Presswire', 'einpresswire.com'), ('Energy News Network', 'energynewsnetwork.com'),
+    ('energy-storage.news', 'energy-storage.news'), ('Engineering News', 'engineeringnews.co.za'),
+    ('ESG Today', 'esgtoday.com'), ('ET Entrepreneur', 'entrepreneur.economictimes.indiatimes.com'),
+    ('EUROMETAL', 'eurometal.net'), ('FF News', 'ffnews.com'), ('finance.biggo.com', 'finance.biggo.com'),
+    ('Fortune', 'fortune.com'), ('Free Press Kashmir', 'freepresskashmir.news'), ('FWDStart', 'fwdstart.me'),
+    ('GlobeNewswire', 'globenewswire.com'), ('Globes', 'globes.co.il'), ('GMK Center', 'gmk.center'),
+    ('grafa.com', 'grafa.com'), ('HackerNoon', 'hackernoon.com'), ('Hamilton Locke', 'hamiltonlocke.com.au'),
+    ('INDIA New England News', 'indne.com'), ('Indian Infrastructure Magazine', 'indianinfrastructure.com'),
+    ('Innovation Village', 'innovation-village.com'), ('Inside Housing', 'insidehousing.co.uk'),
+    ('Inside Self-Storage', 'insideselfstorage.com'), ('investing.com', 'investing.com'),
+    ('Israel Defense', 'israeldefense.co.il'), ('jawlah.co', 'jawlah.co'), ('kenyans.co.ke', 'kenyans.co.ke'),
+    ('Kyiv Post', 'kyivpost.com'), ('Launch Base Africa', 'launchbaseafrica.com'), ('Law360', 'law360.com'),
+    ('Luxembourg Times', 'luxtimes.lu'), ('marketscreener.com', 'marketscreener.com'),
+    ('MarketWatch', 'marketwatch.com'), ('McGuireWoods', 'mcguirewoods.com'),
+    ('Mexico Business News', 'mexicobusiness.news'), ('mezha.net', 'mezha.net'), ('Mjengo Hub', 'mjengohub.com'),
+    ('MobiHealthNews', 'mobihealthnews.com'), ('Moomoo', 'moomoo.com'), ('Morningstar', 'morningstar.com'),
+    ('mpamag.com', 'mpamag.com'), ('mvapulse.com', 'mvapulse.com'), ('n24.com.tr', 'n24.com.tr'),
+    ('NextBillion', 'nextbillion.net'), ('Non-Billable', 'nonbillable.com'), ('nyc.gov', 'nyc.gov'),
+    ('Porsche Newsroom', 'newsroom.porsche.com'), ('PR Newswire', 'prnewswire.com'),
+    ('PRESS Insider', 'pressinsider.com'), ('Professional Carwashing & Detailing', 'carwash.com'),
+    ('Quantisnow', 'quantisnow.com'), ('Quartz', 'qz.com'), ('Ratopati', 'ratopati.com'),
+    ('Refresh Miami', 'refreshmiami.com'), ('Renewables Now', 'renewablesnow.com'),
+    ('Resilience Media', 'resiliencemedia.co'), ('Saur Energy', 'saurenergy.com'),
+    ('Serrari Group', 'serrarigroup.com'), ('Siliconindia', 'siliconindia.com'), ('SRN News', 'srnnews.com'),
+    ('streamlinefeed.co.ke', 'streamlinefeed.co.ke'), ('STT Info', 'sttinfo.fi'), ('Tech in Asia', 'techinasia.com'),
+    ('TechCrunch', 'techcrunch.com'), ('Tectonic Defense', 'tectonicdefense.com'), ('The Block', 'theblock.co'),
+    ('The Business Journals', 'bizjournals.com'), ('The Defiant', 'thedefiant.io'),
+    ('The Edge Singapore', 'theedgesingapore.com'), ('The Farsight Nepal', 'thefarsight.com'),
+    ('The Korea Herald', 'koreaherald.com'), ('The Kyiv Independent', 'kyivindependent.com'),
+    ('The Next Web', 'thenextweb.com'), ('The Recursive', 'therecursive.com'), ('thebusinessdesk.com', 'thebusinessdesk.com'),
+    ('thewire.in', 'thewire.in'), ('TNGlobal', 'tnglobal.com'), ('Tufts Now', 'now.tufts.edu'),
+    ('Unmanned Airspace', 'unmannedairspace.info'), ('Vattenfall', 'group.vattenfall.com'),
+    ('Ventureburn', 'ventureburn.com'), ('Via Satellite', 'satellitetoday.com'),
+    ('Yahoo Finance', 'finance.yahoo.com'), ('Yahoo Finance Canada', 'ca.finance.yahoo.com'),
+]
+
+# Law firm alerts are published through JD Supra (Ashurst, Eversheds, Faegre Drinker, Fried Frank,
+# Groom, Haynes Boone, King & Spalding, Maynard Nexsen, Moore & Van Allen, Morgan Lewis,
+# Pillsbury, Proskauer, Seward & Kissel, Troutman Pepper Locke).
+JDSUPRA = 'jdsupra.com'
+
+# India-focused publishers that were blocked before. This list is now allowed, so they are no
+# longer blocked. (See INDIA_PUBLISHERS in services.py.)
+UNBLOCK = ['Indian Startup Times', 'Moneycontrol', 'Business Standard', 'The Economic Times', 'Economic Times',
+           'Financial Express', 'The Financial Express', 'CNBC TV18', 'CNBCTV18', 'Fortune India', 'VCCircle']

@@ -96,6 +96,10 @@ INDIA_PUBLISHERS = {p.lower() for p in [
 ]}
 
 
+from .more_sources import UNBLOCK as _UNBLOCK
+INDIA_PUBLISHERS -= {p.lower() for p in _UNBLOCK}
+
+
 def is_blocked_publisher(title, source_name):
     return tidy(title, source_name)[1].strip().lower() in INDIA_PUBLISHERS
 
