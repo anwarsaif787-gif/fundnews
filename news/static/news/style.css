@@ -328,3 +328,12 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .blurb { margin: 8px 0 0; max-width: 68ch; font-size: .98rem; line-height: 1.55; color: #2B1A1D; }
 .ai-chip { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px;
            font-size: .72rem; line-height: 1.5; opacity: .75; white-space: nowrap; }
+
+/* ---------- Topic lists without boxes, with firm names in bold ---------- */
+.topic-grid { margin-top: 0; padding-top: 8px; padding-bottom: 8px; gap: 44px; }
+.topic-block { background: none; box-shadow: none; border-radius: 0; padding: 0; transform: none;
+               border-top: 2px solid #000; }
+.topic-block:nth-child(2) { transform: none; }
+.topic-block h2 { margin: 0; padding: 12px 0 8px; border-bottom: 0; font-size: 1.1rem; }
+.topic-block li { padding: 11px 0; }
+.topic-block li a strong, .layout .headline strong { font-weight: 700; }

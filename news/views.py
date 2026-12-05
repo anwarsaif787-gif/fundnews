@@ -1,4 +1,5 @@
 import html as htmllib
+import re
 import threading
 import time
 from datetime import timedelta
@@ -16,7 +17,8 @@ from django.core.validators import validate_email
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.utils.html import strip_tags
+from django.utils.html import escape, strip_tags
+from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
 from .models import Article, Category, Event, Firm, Market, Source, Story, Subscriber
@@ -30,6 +32,28 @@ from .services import ROUND_RE, format_usd, is_fund_close, is_relevant, tidy
 def story_qs():
     return (Story.objects.select_related('category', 'market')
             .prefetch_related('articles__source', 'firms'))
+
+
+def bold_names(story):
+    """The headline as safe HTML with the names of tracked firms in bold."""
+    title = story.title
+    names = []
+    for f in story.firms.all():
+        names.append(f.name)
+        names.extend(x.strip() for x in f.aliases.split(',') if x.strip())
+    names = sorted(set(names), key=len, reverse=True)
+    spans = []
+    for n in names:
+        for m in re.finditer(r'(?<![\w])' + re.escape(n) + r'(?![\w])', title, re.I):
+            if not any(m.start() < b and m.end() > a for a, b in spans):
+                spans.append((m.start(), m.end()))
+    out, pos = [], 0
+    for a, b in sorted(spans):
+        out.append(escape(title[pos:a]))
+        out.append('<strong>' + escape(title[a:b]) + '</strong>')
+        pos = b
+    out.append(escape(title[pos:]))
+    return mark_safe(''.join(out))
 
 
 def story_blurb(story, limit=240):
@@ -60,6 +84,7 @@ def decorate(stories):
                 s.also.append({'publisher': pub, 'link': a.link})
         s.amount_text = format_usd(s.amount_usd)
         s.blurb, s.blurb_ai = story_blurb(s)
+        s.title_html = bold_names(s)
         pks = [a.pk for a in s.articles.all()]
         s.url = f"/story/{min(pks)}/" if pks else s.link
     return stories

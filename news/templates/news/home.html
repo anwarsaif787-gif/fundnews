@@ -48,7 +48,7 @@
     <ul>
       {% for s in sec.stories %}
       <li>
-        <a href="{{ s.url }}">{{ s.title }}</a>
+        <a href="{{ s.url }}">{{ s.title_html }}</a>
         <span class="src">{{ s.publisher }}{% if s.amount_text %}, {{ s.amount_text }}{% endif %}</span>
       </li>
       {% endfor %}
