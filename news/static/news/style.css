@@ -396,3 +396,24 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 /* ---------- Black summary text on story pages ---------- */
 .story-text { color: #000; }
 .story-text.muted { color: #4A3A3D; }
+
+/* ---------- Maroon only down to the line under Markets; dotted fade, then cream ---------- */
+.hero { padding-top: 12px; padding-bottom: 48px; }
+.hero-slim { padding-top: 4px; padding-bottom: 18px; }
+.page-title { color: var(--mocha); }
+.page-sub { color: #4A3A3D; }
+.lead-meta { color: #4A3A3D; }
+.lead h1 { color: var(--mocha); }
+.lead h1 a:hover { text-decoration-color: var(--rose); }
+.lead-blurb { color: #2B1A1D; }
+.hero .read { background: var(--mocha); color: var(--gold); }
+.hero .read:hover { background: var(--amber); color: var(--mocha); }
+.lead-also { color: #4A3A3D; }
+.amt-dark { color: var(--amber-ink); }
+.top { border-left: 1px solid var(--line); }
+.top h2 { color: #000; }
+.top li { border-bottom: 1px solid var(--line); }
+.top li::before { color: var(--amber-ink); }
+.top li a { color: #000; }
+.top li a:hover { color: var(--amber-ink); }
+.top .src { color: #6E4450; }

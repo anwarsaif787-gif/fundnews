@@ -44,6 +44,9 @@
   </nav>
   {% endif %}
 
+</div>
+<div class="halftone" aria-hidden="true"></div>
+
   {% block hero %}
     {% if heading %}
     <section class="hero hero-slim">
@@ -52,8 +55,6 @@
     </section>
     {% endif %}
   {% endblock %}
-</div>
-<div class="halftone" aria-hidden="true"></div>
 
 {% if subscribed == 'ok' %}
   <div class="banner banner-ok" role="status">You're subscribed. Your email is saved.</div>
