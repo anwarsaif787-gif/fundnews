@@ -49,6 +49,7 @@ GENERIC = set('raise raises raised raising funding fund funds round amt close cl
 # Things that are not news stories: SEC filing notices ("Form 4 ..."), login and
 # subscribe pages, and website front pages that Google News sometimes returns.
 NOISE_RE = re.compile(
+    r'\bHDB\b.*\bfor\s+(sale|rent|room)|\bm_\d{5,}|^\s*capital structure\b|\bfor\s+(rent|sale)\s*$|'
     r'^\s*(form\s+([0-9]|s-|n-)|sign[ -]?in\b|log[ -]?in\b|subscribe\b)'
     r'|stories about startups|^\s*yourstory\s*\|'
     r'|\b(daily|weekly|morning|evening)\s+(roundup|round-up|digest|briefing|wrap)\b|\bnews and updates\b'
@@ -154,7 +155,7 @@ def is_relevant(story):
         if OFFTOPIC_RE.search(story.title) and not FUNDWORD_RE.search(story.title):
             return False
         cat = story.category.name if story.category_id else ''
-        if cat == 'Fundraising' and not story.market_id and not FUNDWORD_RE.search(story.title):
+        if cat == 'Fundraising' and not FUNDWORD_RE.search(story.title):
             return False
         if STARTUP_ROUND_RE.search(story.title):
             return False
