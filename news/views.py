@@ -375,13 +375,23 @@ def _run_refresh():
         _refresh_lock.release()
 
 
+def _run_summaries_only():
+    try:
+        call_command('ai_overviews', limit=40)
+    finally:
+        _refresh_lock.release()
+
+
 def refresh(request, token):
     """Starts a news fetch in the background. Needs the secret token."""
     if not settings.REFRESH_TOKEN or token != settings.REFRESH_TOKEN:
         return HttpResponseForbidden('Wrong token')
     global _last_refresh
     if time.time() - _last_refresh < MIN_GAP:
-        return HttpResponse('Fetched recently, nothing to do', status=200)
+        # No new fetch yet, but keep writing the summaries that are still missing.
+        if _refresh_lock.acquire(blocking=False):
+            threading.Thread(target=_run_summaries_only, daemon=True).start()
+        return HttpResponse('Fetched recently; writing summaries', status=200)
     if not _refresh_lock.acquire(blocking=False):
         return HttpResponse('A refresh is already running', status=202)
     _last_refresh = time.time()
