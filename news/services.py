@@ -50,7 +50,7 @@ GENERIC = set('raise raises raised raising funding fund funds round amt close cl
 # subscribe pages, and website front pages that Google News sometimes returns.
 NOISE_RE = re.compile(
     r'^\s*articles about\b|'
-    r'stock price\b.{0,12}\b(news|history|quote)|\(\d{6}\.(ss|sz|hk)\)|\((nse|bse|nyse|nasdaq|lse|asx|tse):[^)]*\)|\bmanagement to join\b|'
+    r'stock price\b.{0,12}\b(news|history|quote)|\(\d{6}\.(ss|sz|hk)\)|\bmanagement to join\b|'
     r'\bHDB\b.*\bfor\s+(sale|rent|room)|\bm_\d{5,}|^\s*capital structure\b|\bfor\s+(rent|sale)\s*$|'
     r'^\s*(form\s+([0-9]|s-|n-)|sign[ -]?in\b|log[ -]?in\b|subscribe\b)'
     r'|stories about startups|^\s*yourstory\s*\|'
@@ -107,8 +107,15 @@ def is_blocked_publisher(title, source_name):
     return tidy(title, source_name)[1].strip().lower() in INDIA_PUBLISHERS
 
 
+TICKER_RE = re.compile(r'\(\s*[A-Za-z]{2,6}\s*:\s*[A-Za-z0-9.\-]{1,10}\s*\)')
+
+
 def is_noise(title):
     head = tidy(title, '')[0]
+    if TICKER_RE.search(head) and not FUNDWORD_RE.search(head):
+        return True  # a listed company's stock news, e.g. "Stantec (TSX:STN) completes acquisition"
+    if re.match(r'^\s*sources?\s*:', head, re.I):
+        return True  # a list of data sources, not a story
     return bool(NOISE_RE.search(head)) or len(head.split()) < 3
 
 
