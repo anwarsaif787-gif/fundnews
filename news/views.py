@@ -213,6 +213,18 @@ def score(story, now):
 
 # ---------- news pages ----------
 
+def top_closes(limit=3):
+    """The largest final fund closes of the past 30 days, for the home page box."""
+    since = timezone.now() - timedelta(days=30)
+    qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising', amount_usd__isnull=False)
+    rows = [s for s in qs if is_fund_close(s.title) and FINAL_CLOSE_RE.search(s.title)
+            and not FIRST_CLOSE_RE.search(s.title)]
+    rows.sort(key=lambda s: s.amount_usd, reverse=True)
+    return [{'name': close_fund_name(s.title) or close_manager(s) or tidy(s.title, '')[0][:40],
+             'amount': format_usd(s.amount_usd), 'url': s.url if hasattr(s, 'url') else '/closes/'}
+            for s in rows[:limit]]
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -240,7 +252,8 @@ def home(request):
 
     _fill_visible(ranked + [x for sec in sections for x in sec['stories']] + feed)
     return render(request, 'news/home.html', base_ctx(
-        request, mode='home', lead=lead, top=top, items=feed, sections=sections))
+        request, mode='home', lead=lead, top=top, items=feed, sections=sections,
+        closes_box=top_closes()))
 
 
 def category_page(request, category):

@@ -417,3 +417,8 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .top li a { color: #000; }
 .top li a:hover { color: var(--amber-ink); }
 .top .src { color: #6E4450; }
+
+/* Largest closes box in the side panel */
+.rail .rail-more { margin: 10px 0 0; font-size: .92rem; font-weight: 600; }
+.rail .rail-more a { color: var(--amber-ink); }
+.rail .rail-more a:hover { text-decoration: underline; text-underline-offset: 3px; }

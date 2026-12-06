@@ -94,6 +94,16 @@
     </ul>
     {% endif %}
 
+    {% if closes_box %}
+    <h2 class="rail-gap">Largest closes this month</h2>
+    <ul>
+      {% for c in closes_box %}
+      <li><a href="/closes/"><span>{{ c.name }}</span><b>{{ c.amount }}</b></a></li>
+      {% endfor %}
+    </ul>
+    <p class="rail-more"><a href="/closes/">See the full ranking</a></p>
+    {% endif %}
+
     <form class="signup" method="post" action="/subscribe/">
       {% csrf_token %}
       <h2 class="rail-gap">Daily email</h2>
