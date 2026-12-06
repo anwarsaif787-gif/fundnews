@@ -361,7 +361,7 @@ class LatestStories(Feed):
 
 _refresh_lock = threading.Lock()
 _last_refresh = 0.0
-MIN_GAP = 50 * 60  # seconds between real fetches; the ping itself keeps the site awake
+MIN_GAP = 25 * 60  # seconds between real fetches; the ping itself keeps the site awake
 
 
 def _run_refresh():
@@ -369,7 +369,7 @@ def _run_refresh():
         call_command('fetch_news')
         call_command('organize')
         call_command('fill_summaries', limit=40)
-        call_command('ai_overviews', limit=20)
+        call_command('ai_overviews', limit=70)
     finally:
         _refresh_lock.release()
 

@@ -27,7 +27,7 @@ class Command(BaseCommand):
         since = timezone.now() - timedelta(days=3)
         done = tried = 0
         qs = Story.objects.filter(published__gte=since, overview='').order_by('-published')
-        for s in qs.select_related('category', 'market').prefetch_related('articles')[:150]:
+        for s in qs.select_related('category', 'market').prefetch_related('articles')[:300]:
             if tried >= limit:
                 break
             if not is_relevant(s):
@@ -47,5 +47,5 @@ class Command(BaseCommand):
                 s.overview = text
                 s.save(update_fields=['overview'])
                 done += 1
-            time.sleep(2.5)
+            time.sleep(2.0)
         self.stdout.write(f"Wrote {done} overviews ({tried} tried).")
