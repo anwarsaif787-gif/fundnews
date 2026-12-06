@@ -366,6 +366,7 @@ MIN_GAP = 25 * 60  # seconds between real fetches; the ping itself keeps the sit
 
 def _run_refresh():
     try:
+        call_command('prune_old')
         call_command('fetch_news')
         call_command('organize')
         call_command('fill_summaries', limit=40)

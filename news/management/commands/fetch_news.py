@@ -1,6 +1,6 @@
 import feedparser
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from time import mktime
 from django.core.management.base import BaseCommand
 from news.models import Source, Category, Article
@@ -13,6 +13,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         ctx = load_context()
         added = 0
+        oldest = datetime.now(timezone.utc) - timedelta(days=7)  # older news is not stored
 
         sources = list(Source.objects.all())
 
@@ -51,6 +52,9 @@ class Command(BaseCommand):
                     datetime.fromtimestamp(mktime(t), tz=timezone.utc)
                     if t else datetime.now(timezone.utc)
                 )
+
+                if published < oldest:
+                    continue
 
                 article = Article.objects.create(
                     source=source,
