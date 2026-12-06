@@ -170,3 +170,12 @@ else:
         "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
     }
 DEFAULT_FROM_EMAIL = os.environ.get("MAIL_FROM", "Fund News <webmaster@localhost>").strip()
+
+
+# Print errors (with the full traceback) to the Render log.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False}},
+}
