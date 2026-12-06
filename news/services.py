@@ -140,9 +140,22 @@ FUNDWORD_RE = re.compile(
     r'pension|endowment|buyouts?|private equity|private credit|asset manag\w+|secondar\w+)\b', re.I)
 
 
+# Company news that only looks like fundraising: central banks "raising" rates, a startup's
+# valuation round, a company's own tender offer or IPO.
+OFFTOPIC_RE = re.compile(
+    r'\b(repo rate|interest rates?|rate (hike|cut)|policy rate|inflation|central bank|'
+    r'tender offer|valuation of|at a? ?\$?[\d.,]+\s?(b|bn|billion)\s+valuation|valuation|'
+    r'ipo|share sale|stock split|earnings|quarterly results)\b', re.I)
+
+
 def is_relevant(story):
     """True if the story is about funds or investing (used to filter the home page)."""
     if not story.firms.all():
+        if OFFTOPIC_RE.search(story.title) and not FUNDWORD_RE.search(story.title):
+            return False
+        cat = story.category.name if story.category_id else ''
+        if cat == 'Fundraising' and not story.market_id and not FUNDWORD_RE.search(story.title):
+            return False
         if STARTUP_ROUND_RE.search(story.title):
             return False
         if SMALL_RAISE_RE.search(story.title) and not FUNDWORD_RE.search(story.title):
