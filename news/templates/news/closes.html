@@ -5,6 +5,64 @@
 <div class="page closes-page">
   <p class="closes-sub">Across private markets, by size. Every row is a close a publication reported, and links to that report.</p>
 
+  <section class="cap" aria-labelledby="cap-h">
+    <div class="cap-top">
+      <h2 id="cap-h">Where the money was closed</h2>
+      <div class="cap-tabs" role="group" aria-label="Period">
+        <button type="button" data-days="7">7 days</button>
+        <button type="button" data-days="30" class="on">30 days</button>
+        <button type="button" data-days="90">90 days</button>
+      </div>
+    </div>
+    <p class="cap-sum" id="cap-sum"></p>
+    <div class="cap-grid">
+      <ol class="cap-bars" id="cap-bars"></ol>
+      <div class="cap-detail" id="cap-detail" aria-live="polite"></div>
+    </div>
+    <p class="cap-note">Final closes only, grouped by market. Select a market to see its biggest closes.</p>
+  </section>
+  {{ chart_data|json_script:"cap-data" }}
+  <script>
+  (function () {
+    var data = JSON.parse(document.getElementById('cap-data').textContent);
+    var days = '30', pick = 0;
+    var bars = document.getElementById('cap-bars'), detail = document.getElementById('cap-detail'),
+        sum = document.getElementById('cap-sum');
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function draw() {
+      var d = data[days]; bars.textContent = ''; detail.textContent = '';
+      sum.textContent = d.bars.length ? d.total_text + ' closed across ' + d.count + ' fund' + (d.count === 1 ? '' : 's') + ' in the past ' + days + ' days' : 'No final closes found in the past ' + days + ' days.';
+      if (pick >= d.bars.length) pick = 0;
+      d.bars.forEach(function (b, i) {
+        var li = el('li'), btn = el('button', i === pick ? 'on' : '');
+        btn.type = 'button'; btn.setAttribute('aria-pressed', i === pick ? 'true' : 'false');
+        btn.appendChild(el('span', 'cap-name', b.market));
+        var track = el('span', 'cap-track'), fill = el('span', 'cap-fill'); fill.style.width = b.pct + '%'; track.appendChild(fill);
+        btn.appendChild(track); btn.appendChild(el('span', 'cap-amt', b.total_text));
+        btn.addEventListener('click', function () { pick = i; draw(); });
+        li.appendChild(btn); bars.appendChild(li);
+      });
+      var b = d.bars[pick]; if (!b) return;
+      detail.appendChild(el('h3', '', b.market + ': ' + b.count + ' close' + (b.count === 1 ? '' : 's')));
+      var ul = el('ul');
+      b.closes.forEach(function (c) {
+        var li = el('li'), a = el('a', '', c.manager); a.href = c.url; li.appendChild(a);
+        li.appendChild(el('span', 'cap-fund', c.name + ' \u00b7 ' + c.date));
+        li.appendChild(el('b', '', c.amount)); ul.appendChild(li);
+      });
+      detail.appendChild(ul);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.cap-tabs button'), function (t) {
+      t.addEventListener('click', function () {
+        days = t.getAttribute('data-days'); pick = 0;
+        Array.prototype.forEach.call(document.querySelectorAll('.cap-tabs button'), function (x) { x.classList.toggle('on', x === t); });
+        draw();
+      });
+    });
+    draw();
+  })();
+  </script>
+
   <div class="closes-layout">
     <aside class="filters" aria-label="Filters">
       <div class="f-group"><h2>Period</h2>

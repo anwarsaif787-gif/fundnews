@@ -1,4 +1,5 @@
 import html as htmllib
+import json
 import re
 import threading
 import time
@@ -307,6 +308,40 @@ def events(request):
 
 # ---------- largest closes ----------
 
+def closes_chart():
+    """Capital closed by market for 7, 30 and 90 days, with the biggest closes in each bar."""
+    now = timezone.now()
+    qs = story_qs().filter(published__gte=now - timedelta(days=90), category__name__iexact='Fundraising',
+                           amount_usd__isnull=False)
+    rows = [s for s in qs if is_fund_close(s.title) and FINAL_CLOSE_RE.search(s.title)
+            and not FIRST_CLOSE_RE.search(s.title)]
+    decorate(rows)
+    out = {}
+    for days in (7, 30, 90):
+        cut = now - timedelta(days=days)
+        groups = {}
+        for s in rows:
+            if s.published >= cut:
+                groups.setdefault(s.market.name if s.market_id else 'Other', []).append(s)
+        bars = []
+        for name, items in groups.items():
+            items.sort(key=lambda x: x.amount_usd, reverse=True)
+            bars.append({
+                'market': name, 'total': sum(x.amount_usd for x in items), 'count': len(items),
+                'closes': [{'name': close_fund_name(x.title) or 'Fund not named',
+                            'manager': close_manager(x) or x.publisher, 'amount': format_usd(x.amount_usd),
+                            'date': x.published.strftime('%b %-d'), 'url': x.url} for x in items[:6]],
+            })
+        bars.sort(key=lambda b: b['total'], reverse=True)
+        top = bars[0]['total'] if bars else 1
+        for b in bars:
+            b['pct'] = max(round(b['total'] / top * 100), 2)
+            b['total_text'] = format_usd(b['total'])
+        out[str(days)] = {'bars': bars, 'total_text': format_usd(sum(b['total'] for b in bars)) or '$0',
+                          'count': sum(b['count'] for b in bars)}
+    return out
+
+
 def closes(request):
     now = timezone.now()
     days = request.GET.get('days', '30')
@@ -354,6 +389,7 @@ def closes(request):
         stage_links=[{'label': 'Final closes', 'url': link(stage='final'), 'on': stage == 'final'},
                      {'label': 'All closes', 'url': link(stage='all'), 'on': stage == 'all'}],
         period_label=dict(periods)[period].lower(),
+        chart_data=closes_chart(),
         heading='Largest fund closes'))
 
 
