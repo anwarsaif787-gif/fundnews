@@ -103,6 +103,40 @@ _ai_tried = {}  # story id -> time we last tried to write an AI overview
 _summary_tried = {}  # article id -> time we last tried to fetch its summary
 
 
+_bg_lock = threading.Lock()
+_bg_last = 0.0
+
+
+def _write_overviews(ids):
+    """Background job: write AI overviews for these stories (the ones people are looking at)."""
+    try:
+        for story in story_qs().filter(pk__in=ids, overview=''):
+            excerpts = [clean_summary(a.summary, a.title) for a in story.articles.all()]
+            excerpts = [e for e in excerpts if e]
+            try:
+                text = ai.make_overview(story.title, excerpts, timeout=15, labels=ai.story_labels(story))
+            except ai.RateLimited:
+                break
+            except Exception:
+                continue
+            if text:
+                Story.objects.filter(pk=story.pk).update(overview=text)
+            time.sleep(2)
+    finally:
+        _bg_lock.release()
+
+
+def _fill_visible(stories):
+    """Start writing summaries for shown stories that have none. At most once a minute."""
+    global _bg_last
+    if not ai.enabled() or time.time() - _bg_last < 60:
+        return
+    ids = [s.id for s in stories if not s.overview and not s.blurb][:15]
+    if ids and _bg_lock.acquire(blocking=False):
+        _bg_last = time.time()
+        threading.Thread(target=_write_overviews, args=(ids,), daemon=True).start()
+
+
 def story_page(request, pk):
     article = get_object_or_404(Article.objects.select_related('story'), pk=pk)
     if not article.story_id:
@@ -190,8 +224,9 @@ def home(request):
     now = timezone.now()
     recent = decorate([s for s in story_qs()[:300] if is_relevant(s)][:200])
     fresh = [s for s in recent if now - s.published <= timedelta(hours=48)]
-    pool = fresh if len(fresh) >= 6 else recent  # prefer the last 48 hours for the top stories
-    ranked = sorted(pool, key=lambda s: score(s, now), reverse=True)[:6]
+    pool = fresh if len(fresh) >= 3 else recent  # prefer the last 48 hours for the top stories
+    # A story with a summary is preferred for the top spots.
+    ranked = sorted(pool, key=lambda s: score(s, now) + (8 if s.blurb else 0), reverse=True)[:6]
     lead = ranked[0] if ranked else None
     top = ranked[1:]
     shown = {s.id for s in ranked}
@@ -203,6 +238,7 @@ def home(request):
         if stories:
             sections.append({'name': c.name, 'stories': stories})
 
+    _fill_visible(ranked + [x for sec in sections for x in sec['stories']] + feed)
     return render(request, 'news/home.html', base_ctx(
         request, mode='home', lead=lead, top=top, items=feed, sections=sections))
 

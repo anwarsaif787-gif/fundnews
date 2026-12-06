@@ -49,6 +49,7 @@ GENERIC = set('raise raises raised raising funding fund funds round amt close cl
 # Things that are not news stories: SEC filing notices ("Form 4 ..."), login and
 # subscribe pages, and website front pages that Google News sometimes returns.
 NOISE_RE = re.compile(
+    r'^\s*articles about\b|'
     r'stock price\b.{0,12}\b(news|history|quote)|\(\d{6}\.(ss|sz|hk)\)|\((nse|bse|nyse|nasdaq|lse|asx|tse):[^)]*\)|\bmanagement to join\b|'
     r'\bHDB\b.*\bfor\s+(sale|rent|room)|\bm_\d{5,}|^\s*capital structure\b|\bfor\s+(rent|sale)\s*$|'
     r'^\s*(form\s+([0-9]|s-|n-)|sign[ -]?in\b|log[ -]?in\b|subscribe\b)'
