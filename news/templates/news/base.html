@@ -66,13 +66,40 @@
 
 <footer class="foot">
   <div class="foot-inner">
-    <div>
+    <div class="foot-about">
       <p class="foot-brand">Fund News</p>
-      <p>Headlines belong to their original publishers. We only collect, sort and link to them.</p>
+      <p class="foot-tag">Fund closes, deals and moves across private markets. Collected from trade and business press, all in one place.</p>
+      <form class="foot-form" method="post" action="/subscribe/">
+        {% csrf_token %}
+        <label class="sr" for="foot-email">Email address</label>
+        <input id="foot-email" type="email" name="email" placeholder="you@example.com" required>
+        <button type="submit">Get the daily email</button>
+      </form>
+      <p class="foot-small">One email a day. Unsubscribe in one click.</p>
     </div>
-    <div class="foot-links">
+    <nav class="foot-col" aria-label="News topics">
+      <h2>News</h2>
+      <a href="/">Top stories</a>
+      {% for c in categories %}<a href="/category/{{ c.name }}/">{{ c.name }}</a>{% endfor %}
+    </nav>
+    <nav class="foot-col" aria-label="Markets">
+      <h2>Markets</h2>
+      {% for m in markets %}<a href="/markets/{{ m.slug }}/">{{ m.name }}</a>{% endfor %}
+    </nav>
+    <nav class="foot-col" aria-label="Explore">
+      <h2>Explore</h2>
+      <a href="/closes/">Largest fund closes</a>
+      <a href="/firms/">Firms</a>
+      <a href="/events/">Events</a>
+      <a href="/feed.xml">RSS feed</a>
+    </nav>
+    <nav class="foot-col" aria-label="About">
+      <h2>Fund News</h2>
       <a href="/about/">About</a>
-    </div>
+    </nav>
+  </div>
+  <div class="foot-bottom">
+    <p>Headlines belong to their original publishers. We only collect, sort and link to them. Summaries are written by AI and can contain mistakes, so check the original report.</p>
   </div>
 </footer>
 
