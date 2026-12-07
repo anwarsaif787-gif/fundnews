@@ -27,6 +27,13 @@ class Command(BaseCommand):
                 removed += 1
         if removed:
             self.stdout.write(f"Removed {removed} items that are not news or are from India-only publishers.")
+        # A story keeps the headline of its first article. If that headline is now filtered (stocks,
+        # India, sports), drop the story. Its other articles are grouped again under their own headlines.
+        bad = [st.pk for st in Story.objects.only('id', 'title', 'publisher')
+               if is_noise(st.title) or is_blocked_publisher(st.title, st.publisher)]
+        if bad:
+            Story.objects.filter(pk__in=bad).delete()
+            self.stdout.write(f"Dropped {len(bad)} stories with a filtered headline.")
         if opts['reset']:
             Story.objects.all().delete()
         else:
