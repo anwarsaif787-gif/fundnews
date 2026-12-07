@@ -49,6 +49,11 @@ GENERIC = set('raise raises raised raising funding fund funds round amt close cl
 # Things that are not news stories: SEC filing notices ("Form 4 ..."), login and
 # subscribe pages, and website front pages that Google News sometimes returns.
 NOISE_RE = re.compile(
+    r'\b(price target|stock market|s&p 500|dow jones|52-week|short interest|dividends?|earnings (call|report|beat|miss|preview)|'
+    r'analyst (upgrades?|downgrades?)|(upgrades?|downgrades?)\b.{0,30}\b(buy|sell|hold|outperform|underperform|neutral)|'
+    r'shares (rise|fall|jump|surge|slump|tumble|climb|drop|gain|slide|plunge)|stocks? to (buy|watch|sell)|'
+    r'(top|best) stocks?|penny stocks?|stock (picks?|alert))\b|'
+    r'\bstocks?\s+(soars?|jumps?|surges?|rallies|rallys|falls?|drops?|slides?|plunges?|climbs?)\b|'
     r'^\s*articles about\b|'
     r'stock price\b.{0,12}\b(news|history|quote)|\(\d{6}\.(ss|sz|hk)\)|\bmanagement to join\b|'
     r'\bHDB\b.*\bfor\s+(sale|rent|room)|\bm_\d{5,}|^\s*capital structure\b|\bfor\s+(rent|sale)\s*$|'
@@ -101,6 +106,8 @@ INDIA_PUBLISHERS = {p.lower() for p in [
 
 from .more_sources import UNBLOCK as _UNBLOCK
 INDIA_PUBLISHERS -= {p.lower() for p in _UNBLOCK}
+from .more_sources import STOCK_PUBLISHERS as _STOCK
+INDIA_PUBLISHERS |= {p.lower() for p in _STOCK}  # stock news sites are blocked the same way
 
 
 def is_blocked_publisher(title, source_name):
@@ -179,7 +186,7 @@ PRIVATE_RE = re.compile(
     r'fund-of-funds|dry powder|carried interest|asset managers?|asset management|alternative (?:asset|investment)s?|'
     r'hedge funds?|direct lending|clos|sovereign wealth|pension funds?|endowments?|family offices?|'
     r'pe firms?|pe-backed|sponsor-backed|portfolio compan\w+|infrastructure (?:investors?|investments?|assets?)|'
-    r'real estate (?:investors?|investments?|assets?)|stake sales?|minority stake|majority stake)\b', re.I)
+    r'real estate (?:investors?|investments?|assets?))\b', re.I)
 
 
 def is_relevant(story):

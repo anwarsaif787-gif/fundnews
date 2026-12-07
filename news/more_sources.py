@@ -145,5 +145,16 @@ INDIA_SITES = {
     'indne.com', 'indianinfrastructure.com', 'siliconindia.com', 'bwdisrupt.businessworld.in',
     'freepresskashmir.news', 'thewire.in', 'autocarpro.com', 'saurenergy.com',
 }
-NICHE = [x for x in NICHE if x[1] not in INDIA_SITES]
-GENERAL = [x for x in GENERAL if x[1] not in INDIA_SITES]
+
+# Stock market news sites (share prices, analyst ratings, earnings). The site does not carry stock news.
+STOCK_SITES = {
+    'finance.yahoo.com', 'ca.finance.yahoo.com', 'marketwatch.com', 'benzinga.com', 'investing.com',
+    'marketscreener.com', 'moomoo.com', 'quantisnow.com', 'finance.biggo.com', 'connectmoney.com',
+}
+STOCK_PUBLISHERS = ['Yahoo Finance', 'Yahoo Finance Canada', 'MarketWatch', 'Benzinga', 'Investing.com',
+                    'MarketScreener', 'Moomoo', 'Quantisnow', 'BigGo Finance', 'finance.biggo.com', 'TradingView',
+                    'Seeking Alpha', 'The Motley Fool', 'Zacks', 'Investopedia', 'Stocktwits', 'TipRanks',
+                    'Barchart', 'Simply Wall St', 'GuruFocus', 'InvestorPlace', 'Nasdaq', 'Kalkine Media',
+                    'connectmoney.com', 'Stockhouse', 'StreetInsider', 'Investor\'s Business Daily', 'MarketBeat']
+NICHE = [x for x in NICHE if x[1] not in INDIA_SITES | STOCK_SITES]
+GENERAL = [x for x in GENERAL if x[1] not in INDIA_SITES | STOCK_SITES]

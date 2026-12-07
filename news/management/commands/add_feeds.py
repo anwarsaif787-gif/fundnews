@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from news.models import Source
-from news.more_sources import GENERAL, INDIA_SITES, JDSUPRA, MANAGERS, MANAGERS_BROAD, NICHE
+from news.more_sources import GENERAL, INDIA_SITES, STOCK_SITES, JDSUPRA, MANAGERS, MANAGERS_BROAD, NICHE
 from news.services import gnews_url, upgrade_google_urls
 
 # Direct feeds. Some come from the client's source tracker (listed or confirmed there),
@@ -81,7 +81,8 @@ REMOVE = ['Inc42', 'Entrackr', 'YourStory', 'VCCircle', 'Moneycontrol', 'Cafemut
           'EquityBulls', 'Kalkine', 'KNN India', 'Business Standard', 'The Economic Times', 'The Financial Express',
           'Fortune India', 'CNBC TV18', 'Livemint', 'Mint', 'The Hindu', 'NDTV', 'Times of India', 'Hindustan Times']
 # Any feed address that mentions one of these is removed too.
-INDIA_ADDRESS_WORDS = sorted(INDIA_SITES) + ['livemint', 'thehindu', 'ndtv', 'inc42', 'entrackr', 'yourstory',
+INDIA_ADDRESS_WORDS = sorted(INDIA_SITES) + sorted(STOCK_SITES) + ['tradingview', 'seekingalpha', 'fool.com',
+                                                                   'zacks.com', 'marketbeat'] + ['livemint', 'thehindu', 'ndtv', 'inc42', 'entrackr', 'yourstory',
                                               'timesofindia', 'hindustantimes', 'indiatimes', 'economictimes']
 
 # Feeds that tested as empty or blocked on the live site. Removed by exact address.
