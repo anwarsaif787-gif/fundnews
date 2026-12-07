@@ -58,6 +58,12 @@ class Command(BaseCommand):
                 m.save()
         for name, aliases in FIRMS:
             Firm.objects.get_or_create(name=name, defaults={'aliases': aliases})
+        # The managers from the source tracker (names that are also everyday words are left out).
+        from news.more_sources import MANAGERS
+        skip = {'Hg', 'Pantheon', 'Actis', 'Antin', 'NEA', 'Coatue', 'TA Associates', 'GTCR', 'Cerberus', 'Bridgepoint'}
+        for name, _ in MANAGERS:
+            if name not in skip and not Firm.objects.filter(name__iexact=name).exists():
+                Firm.objects.get_or_create(name=name)
         upgrade_google_urls()
         for q, label in QUERIES:
             url = gnews_url(q)

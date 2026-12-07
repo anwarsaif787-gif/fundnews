@@ -259,7 +259,7 @@ def home(request):
 
 def category_page(request, category):
     cat = get_object_or_404(Category, name__iexact=category)
-    items = decorate(list(story_qs().filter(category=cat)[:80]))
+    items = decorate([s for s in story_qs().filter(category=cat)[:200] if is_relevant(s)][:80])
     return render(request, 'news/home.html', base_ctx(
         request, mode='list', items=items, heading=cat.name, current=cat.name,
         sub=f"Latest {cat.name.lower()} stories from every source we follow."))
@@ -267,7 +267,7 @@ def category_page(request, category):
 
 def market_page(request, slug):
     market = get_object_or_404(Market, slug=slug)
-    items = decorate(list(story_qs().filter(market=market)[:80]))
+    items = decorate([s for s in story_qs().filter(market=market)[:200] if is_relevant(s)][:80])
     return render(request, 'news/home.html', base_ctx(
         request, mode='list', items=items, heading=market.name, current_market=market.slug,
         sub=f"Fund news for {market.name.lower()}."))

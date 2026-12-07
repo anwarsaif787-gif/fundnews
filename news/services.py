@@ -169,6 +169,19 @@ OFFTOPIC_RE = re.compile(
     r'ipo|share sale|stock split|earnings|quarterly results)\b', re.I)
 
 
+# Words that show a story is about private markets: private equity, private credit, venture capital,
+# buyouts, infrastructure and real estate funds, secondaries, and the funds and investors behind them.
+PRIVATE_RE = re.compile(
+    r'\b(private[- ]equity|private[- ]credit|private[- ]debt|private markets?|private capital|buyouts?|'
+    r'take-?privates?|go(?:es|ing)? private|lbos?|leveraged buyouts?|venture(?: capital| fund| firm| investor| arm)?|'
+    r'vcs?|vc-backed|growth (?:equity|capital)|secondar(?:y|ies)|continuation (?:fund|vehicle)s?|gp-led|gp stakes?|'
+    r'co-?invest\w*|limited partners?|general partners?|lps?|gps?|funds?|fund-?raising|fundrais\w*|'
+    r'fund-of-funds|dry powder|carried interest|asset managers?|asset management|alternative (?:asset|investment)s?|'
+    r'hedge funds?|direct lending|clos|sovereign wealth|pension funds?|endowments?|family offices?|'
+    r'pe firms?|pe-backed|sponsor-backed|portfolio compan\w+|infrastructure (?:investors?|investments?|assets?)|'
+    r'real estate (?:investors?|investments?|assets?)|stake sales?|minority stake|majority stake)\b', re.I)
+
+
 def is_relevant(story):
     """True if the story is about funds or investing (used to filter the home page)."""
     if not story.firms.all():
@@ -183,8 +196,8 @@ def is_relevant(story):
             return False
     if CORP_RE.search(story.title) and not FUNDISH_RE.search(story.title):
         return False
-    return bool(story.category_id or story.market_id or story.firms.all()
-                or FUND_RE.search(story.title))
+    # Private markets only: the story must name a tracked firm or use private-markets words.
+    return bool(story.firms.all() or PRIVATE_RE.search(story.title))
 
 
 def is_fund_close(title):
