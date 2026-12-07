@@ -49,6 +49,8 @@ GENERIC = set('raise raises raised raising funding fund funds round amt close cl
 # Things that are not news stories: SEC filing notices ("Form 4 ..."), login and
 # subscribe pages, and website front pages that Google News sometimes returns.
 NOISE_RE = re.compile(
+    r'\b(fires?|fired|dismisses|sacks?)\b.{0,60}\bseasons?\b|'
+    r'\b(head coach|coach|quarterback|nfl|nba|nhl|mlb|ncaa|premier league|touchdown|playoffs?|athletic director)\b|'
     r'\b(price target|stock market|s&p 500|dow jones|52-week|short interest|dividends?|earnings (call|report|beat|miss|preview)|'
     r'analyst (upgrades?|downgrades?)|(upgrades?|downgrades?)\b.{0,30}\b(buy|sell|hold|outperform|underperform|neutral)|'
     r'shares (rise|fall|jump|surge|slump|tumble|climb|drop|gain|slide|plunge)|stocks? to (buy|watch|sell)|'
