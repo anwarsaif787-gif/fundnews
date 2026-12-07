@@ -20,7 +20,7 @@ class Command(BaseCommand):
         # used a lot of database network transfer.
         checked = Article.objects.select_related('source').only('id', 'title', 'source__name')
         if not opts['all']:
-            checked = checked.filter(published__gte=timezone.now() - timedelta(days=3))
+            checked = checked.filter(published__gte=timezone.now() - timedelta(days=8))
         for a in checked:
             if is_noise(a.title) or is_blocked_publisher(a.title, a.source.name):
                 a.delete()

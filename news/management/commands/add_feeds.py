@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from news.models import Source
-from news.more_sources import GENERAL, JDSUPRA, MANAGERS, MANAGERS_BROAD, NICHE
+from news.more_sources import GENERAL, INDIA_SITES, JDSUPRA, MANAGERS, MANAGERS_BROAD, NICHE
 from news.services import gnews_url, upgrade_google_urls
 
 # Direct feeds. Some come from the client's source tracker (listed or confirmed there),
@@ -77,7 +77,12 @@ BIG_OUTLETS_30D = {'strictlyvc.com'}
 EMPTY = ['AVCJ', 'FINalternatives', 'Mergermarket', 'Private Equity Insights', 'Private Equity Real Estate', 'StrictlyVC']
 
 # India-focused sources the site no longer uses (it is a global site).
-REMOVE = ['Inc42', 'Entrackr', 'YourStory']
+REMOVE = ['Inc42', 'Entrackr', 'YourStory', 'VCCircle', 'Moneycontrol', 'Cafemutual', 'Indian Startup',
+          'EquityBulls', 'Kalkine', 'KNN India', 'Business Standard', 'The Economic Times', 'The Financial Express',
+          'Fortune India', 'CNBC TV18', 'Livemint', 'Mint', 'The Hindu', 'NDTV', 'Times of India', 'Hindustan Times']
+# Any feed address that mentions one of these is removed too.
+INDIA_ADDRESS_WORDS = sorted(INDIA_SITES) + ['livemint', 'thehindu', 'ndtv', 'inc42', 'entrackr', 'yourstory',
+                                              'timesofindia', 'hindustantimes', 'indiatimes', 'economictimes']
 
 # Feeds that tested as empty or blocked on the live site. Removed by exact address.
 OLD_ADDRESSES = [
@@ -101,6 +106,8 @@ class Command(BaseCommand):
         upgrade_google_urls()
         for name in REMOVE:
             Source.objects.filter(name__istartswith=name).delete()
+        for word in INDIA_ADDRESS_WORDS:
+            Source.objects.filter(feed_url__icontains=word).delete()
         Source.objects.filter(feed_url__in=OLD_ADDRESSES).delete()
         for name in EMPTY:
             Source.objects.filter(name__startswith=name + ' (via Google News)').delete()

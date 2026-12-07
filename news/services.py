@@ -107,11 +107,22 @@ def is_blocked_publisher(title, source_name):
     return tidy(title, source_name)[1].strip().lower() in INDIA_PUBLISHERS
 
 
+# Indian news: the site does not carry it. Matches India, its big cities, regulators, rupee amounts
+# and the best-known Indian companies.
+INDIA_RE = re.compile(
+    r'\bindia(n|ns)?\b|\b(mumbai|new delhi|delhi|bengaluru|bangalore|hyderabad|chennai|gurugram|gurgaon|noida|pune|'
+    r'kolkata|ahmedabad|gift city)\b|\b(sebi|rbi|sensex|nifty|nse|bse|irdai|nclt|meity)\b|\bcrores?\b|\blakhs?\b|'
+    r'₹|\bINR\b|\bRs\.?\s?\d|\b(adani|reliance industries|tata|infosys|hdfc|icici|kotak|mahindra|bajaj|zomato|'
+    r'flipkart|paytm|byju\'?s|swiggy|ola electric|wipro|vedanta|jio)\b', re.I)
+
+
 TICKER_RE = re.compile(r'\(\s*[A-Za-z]{2,6}\s*:\s*[A-Za-z0-9.\-]{1,10}\s*\)')
 
 
 def is_noise(title):
     head = tidy(title, '')[0]
+    if INDIA_RE.search(head):
+        return True
     if TICKER_RE.search(head) and not FUNDWORD_RE.search(head):
         return True  # a listed company's stock news, e.g. "Stantec (TSX:STN) completes acquisition"
     if re.match(r'^\s*sources?\s*:', head, re.I):

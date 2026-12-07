@@ -94,8 +94,7 @@ JDSUPRA = 'jdsupra.com'
 
 # India-focused publishers that were blocked before. This list is now allowed, so they are no
 # longer blocked. (See INDIA_PUBLISHERS in services.py.)
-UNBLOCK = ['Indian Startup Times', 'Moneycontrol', 'Business Standard', 'The Economic Times', 'Economic Times',
-           'Financial Express', 'The Financial Express', 'CNBC TV18', 'CNBCTV18', 'Fortune India', 'VCCircle']
+UNBLOCK = []  # India-focused publishers are blocked again: the site does not carry Indian news.
 
 # Investment managers' own newsrooms (the 100 managers in the PMW tracker). Google News lists the
 # stories it has indexed from each firm's website. Firms whose websites cover many other things
@@ -136,3 +135,15 @@ MANAGERS_BROAD = [
     ('Sequoia Capital', 'sequoiacap.com'), ('General Catalyst', 'generalcatalyst.com'), ('Lightspeed', 'lsvp.com'),
     ('Bessemer Venture Partners', 'bvp.com'), ('Battery Ventures', 'battery.com'),
 ]
+
+
+# The site does not carry Indian news or Indian sources. These sites are dropped from every list above.
+INDIA_SITES = {
+    'moneycontrol.com', 'vccircle.com', 'cafemutual.com', 'indianstartuptimes.com', 'equitybulls.com',
+    'kalkinemedia.com', 'knnindia.co.in', 'business-standard.com', 'economictimes.indiatimes.com',
+    'financialexpress.com', 'fortuneindia.com', 'cnbctv18.com', 'entrepreneur.economictimes.indiatimes.com',
+    'indne.com', 'indianinfrastructure.com', 'siliconindia.com', 'bwdisrupt.businessworld.in',
+    'freepresskashmir.news', 'thewire.in', 'autocarpro.com', 'saurenergy.com',
+}
+NICHE = [x for x in NICHE if x[1] not in INDIA_SITES]
+GENERAL = [x for x in GENERAL if x[1] not in INDIA_SITES]
