@@ -503,13 +503,13 @@ def _back(request):
 
 def about(request):
     return render(request, 'news/about.html', base_ctx(
-        request, section='about', heading='About Fund News',
+        request, section='about', heading='About Private Markets Monitor',
         source_count=Source.objects.count(), story_count=Story.objects.count(),
         firm_count=Firm.objects.count()))
 
 
 class LatestStories(Feed):
-    title = "Fund News"
+    title = "Private Markets Monitor"
     link = "/"
     description = "Latest private markets and fund stories."
 
@@ -612,7 +612,7 @@ def unsubscribe(request, token):
         '<title>Unsubscribed</title>'
         '<body style="font-family:Georgia,serif;background:#FBF4E4;color:#3B2C1E;max-width:30rem;margin:4rem auto;padding:0 1rem">'
         '<h1>You are unsubscribed</h1><p>We will not send you any more emails.</p>'
-        '<p><a href="/" style="color:#8F4F12">Back to Fund News</a></p></body>')
+        '<p><a href="/" style="color:#8F4F12">Back to Private Markets Monitor</a></p></body>')
 
 
 # ---------- email test page (editors only) ----------
@@ -633,7 +633,7 @@ def test_email(request):
         info.append("Add ?to=your@email.com to the address to send a test email.")
         return HttpResponse("\n".join(info), content_type='text/plain')
     try:
-        send_mail('Fund News test email', 'If you can read this, sending works.', None, [to])
+        send_mail('Private Markets Monitor test email', 'If you can read this, sending works.', None, [to])
         info.append(f"\nRESULT: sent to {to}. Check the inbox and the spam folder.")
     except Exception as exc:
         info.append(f"\nRESULT: FAILED\n{type(exc).__name__}: {exc}")

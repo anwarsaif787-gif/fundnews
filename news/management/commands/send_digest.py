@@ -25,7 +25,7 @@ class Command(BaseCommand):
             self.stdout.write("No stories in the last 24 hours. Nothing to send.")
             return
 
-        subject = "Fund News: today's top stories"
+        subject = "Private Markets Monitor: today's top stories"
         text_lines = [f"- {s.title} ({s.publisher})\n  {s.link}" for s in stories]
         html_rows = "".join(
             f'<p style="margin:0 0 14px"><a href="{escape(s.link)}" style="color:#560E1C;font-size:17px;'
@@ -40,11 +40,11 @@ class Command(BaseCommand):
             html = (
                 '<div style="background:#F6EADC;padding:24px;font-family:Georgia,serif;color:#560E1C">'
                 '<div style="max-width:560px;margin:auto">'
-                '<h1 style="margin:0 0 4px;color:#560E1C">Fund News</h1>'
+                '<h1 style="margin:0 0 4px;color:#560E1C">Private Markets Monitor</h1>'
                 '<p style="margin:0 0 20px;color:#8A1F35">Top private markets stories today</p>'
                 f'{html_rows}'
                 f'<p style="margin-top:24px"><a href="{site}" style="color:#8A1F35">More stories on the site</a></p>'
-                f'<p style="font-size:12px;color:#7A4A55">You get this because you signed up on Fund News. '
+                f'<p style="font-size:12px;color:#7A4A55">You get this because you signed up on Private Markets Monitor. '
                 f'<a href="{link}" style="color:#7A4A55">Unsubscribe</a></p>'
                 '</div></div>')
             return text, html, link

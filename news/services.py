@@ -8,7 +8,7 @@ from django.utils import timezone
 from .models import Category, Firm, Market, Story
 
 # Some sites refuse requests that don't look like a browser or feed reader.
-FEED_AGENT = 'Mozilla/5.0 (compatible; FundNews/1.0; +http://127.0.0.1:8000)'
+FEED_AGENT = 'Mozilla/5.0 (compatible; PrivateMarketsMonitor/1.0; +http://127.0.0.1:8000)'
 
 # Approximate exchange rates used only to rank fund sizes. Edit as needed.
 FX = {'$': 1.0, 'us$': 1.0, '€': 1.08, '£': 1.27}

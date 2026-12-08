@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% if heading %}{{ heading }} | {% endif %}Fund News{% endblock %}</title>
+  <title>{% block title %}{% if heading %}{{ heading }} | {% endif %}Private Markets Monitor{% endblock %}</title>
   <meta name="description" content="Private markets and fund news from many publishers, in one place.">
-  <link rel="alternate" type="application/rss+xml" title="Fund News" href="/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="Private Markets Monitor" href="/feed.xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 
 <div class="band">
   <header class="masthead">
-    <a class="brand" href="/">Fund News</a>
+    <a class="brand" href="/">Private Markets Monitor</a>
     <nav class="sections" aria-label="Sections">
       <a href="/" {% if section == 'news' %}aria-current="page"{% endif %}>News</a>
       <a href="/events/" {% if section == 'events' %}aria-current="page"{% endif %}>Events</a>
@@ -67,7 +67,7 @@
 <footer class="foot">
   <div class="foot-inner">
     <div class="foot-about">
-      <p class="foot-brand">Fund News</p>
+      <p class="foot-brand">Private Markets Monitor</p>
       <p class="foot-tag">Fund closes, deals and moves across private markets. Collected from trade and business press, all in one place.</p>
       <form class="foot-form" method="post" action="/subscribe/">
         {% csrf_token %}
@@ -94,7 +94,7 @@
       <a href="/feed.xml">RSS feed</a>
     </nav>
     <nav class="foot-col" aria-label="About">
-      <h2>Fund News</h2>
+      <h2>Private Markets Monitor</h2>
       <a href="/about/">About</a>
     </nav>
   </div>

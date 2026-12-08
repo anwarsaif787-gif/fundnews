@@ -59,7 +59,7 @@ def make_overview(headline, excerpts, timeout=20, labels=''):
     body = json.dumps(payload).encode()
     req = urllib.request.Request(API_URL, data=body, headers={
         'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
-        'User-Agent': 'FundNews/1.0'})
+        'User-Agent': 'PrivateMarketsMonitor/1.0'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.load(r)

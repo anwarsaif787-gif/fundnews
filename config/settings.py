@@ -169,7 +169,7 @@ else:
     MAILERS = {
         "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
     }
-DEFAULT_FROM_EMAIL = os.environ.get("MAIL_FROM", "Fund News <webmaster@localhost>").strip()
+DEFAULT_FROM_EMAIL = os.environ.get("MAIL_FROM", "Private Markets Monitor <webmaster@localhost>").strip()
 
 
 # Print errors (with the full traceback) to the Render log.
