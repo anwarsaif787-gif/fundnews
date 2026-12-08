@@ -6,12 +6,12 @@ from django.utils import timezone
 from news.models import Article, Story
 from news.services import is_fund_close
 
-KEEP_DAYS = 7          # ordinary news is kept this long
+KEEP_DAYS = 14         # ordinary news is kept this long
 KEEP_CLOSE_DAYS = 90   # fund closes are kept longer, for the "Fund closes" page
 
 
 class Command(BaseCommand):
-    help = "Delete news older than a week (fund closes are kept 90 days) so the database stays small"
+    help = "Delete news older than two weeks (fund closes are kept 90 days) so the database stays small"
 
     def handle(self, *args, **opts):
         now = timezone.now()
