@@ -27,7 +27,7 @@ from .models import Article, Category, Event, Firm, Market, Source, Story, Subsc
 from .summaries import fetch_description, probe
 from . import ai
 from .services import (FINAL_CLOSE_RE, FIRST_CLOSE_RE, ROUND_RE, close_fund_name, close_manager,
-                       format_usd, is_fund_close, is_relevant, tidy)
+                       format_usd, is_fund_close, is_relevant, keyword_match, tidy)
 
 
 # ---------- helpers ----------
@@ -250,6 +250,31 @@ def recent_stories():
     return decorate([s for s in story_qs()[:300] if is_relevant(s)][:200])
 
 
+PER_SECTION = 5
+
+
+def build_sections(recent):
+    """Up to five stories under each topic. When the newest stories are not enough, older ones
+    of that topic are added, then stories whose headline uses the topic's words."""
+    cats = _ordered(Category.objects.all(), TOPIC_ORDER)
+    picked = {c.id: [s for s in recent if s.category_id == c.id][:PER_SECTION] for c in cats}
+    used = {s.id for stories in picked.values() for s in stories}
+    for c in cats:
+        stories = picked[c.id]
+        if len(stories) < PER_SECTION:
+            older = story_qs().filter(category=c).exclude(pk__in=used)[:40]
+            extra = decorate([s for s in older if is_relevant(s)][:PER_SECTION - len(stories)])
+            stories += extra
+            used.update(s.id for s in extra)
+        for s in recent:
+            if len(stories) >= PER_SECTION:
+                break
+            if s.id not in used and keyword_match(s.title.lower(), c.keywords):
+                stories.append(s)
+                used.add(s.id)
+    return [{'name': c.name, 'stories': picked[c.id]} for c in cats if picked[c.id]]
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -269,11 +294,7 @@ def home(request):
     shown = {s.id for s in ranked}
     feed = [s for s in recent if s.id not in shown][:30]
 
-    sections = []
-    for c in cached('categories', lambda: _ordered(Category.objects.annotate(n=Count('story')), TOPIC_ORDER)):
-        stories = [s for s in recent if s.category_id == c.id][:5]
-        if stories:
-            sections.append({'name': c.name, 'stories': stories})
+    sections = cached('sections', lambda: build_sections(recent))
 
     _fill_visible(ranked + [x for sec in sections for x in sec['stories']] + feed)
     return render(request, 'news/home.html', base_ctx(
