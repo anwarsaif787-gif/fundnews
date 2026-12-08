@@ -15,7 +15,8 @@ SYSTEM = (
     "You write one short overview for a private-markets news website. "
     "Use ONLY the headline and publisher excerpts you are given. Do not add facts, names, "
     "numbers, dates, causes or opinions that are not in that text. "
-    "Write 2 or 3 plain sentences (under 60 words in total), neutral tone, in your own words. "
+    "Write 3 or 4 plain sentences (60 to 85 words in total), neutral tone, in your own words. "
+    "If the text only supports fewer sentences, write fewer; never pad. "
     "If the text is too thin to say anything beyond repeating the headline, answer exactly: SKIP"
 )
 

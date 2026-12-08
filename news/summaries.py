@@ -71,6 +71,30 @@ def fetch_description(url, timeout=6):
     return ''
 
 
+def fetch_article_text(url, timeout=6, limit=2500):
+    """The opening paragraphs of an article, used only as material for the AI to summarise in
+    its own words. '' if the page cannot be read (many paid sites)."""
+    if is_google(url):
+        url = resolve_google(url)
+    if not url or not url.startswith('http') or is_google(url):
+        return ''
+    try:
+        req = urllib.request.Request(url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if 'html' not in (r.headers.get('Content-Type') or ''):
+                return ''
+            page = r.read(600_000).decode('utf-8', errors='ignore')
+    except Exception:
+        return ''
+    page = re.sub(r'(?is)<(script|style|nav|footer|aside|header)\b.*?</\1>', ' ', page)
+    parts = []
+    for raw in re.findall(r'(?is)<p\b[^>]*>(.*?)</p>', page):
+        text = ' '.join(htmllib.unescape(re.sub(r'<[^>]+>', ' ', raw)).split())
+        if len(text) >= 80 and not re.search(r'(?i)cookie|subscribe|sign in|newsletter|all rights reserved', text):
+            parts.append(text)
+    return ' '.join(parts)[:limit]
+
+
 def probe(url, timeout=6):
     """Like fetch_description but says what happened. Used by the staff test page."""
     if is_google(url):

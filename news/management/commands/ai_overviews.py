@@ -7,7 +7,7 @@ from django.utils import timezone
 from news import ai
 from news.models import Story
 from news.services import is_relevant
-from news.views import clean_summary
+from news.views import ai_material
 
 
 class Command(BaseCommand):
@@ -24,7 +24,7 @@ class Command(BaseCommand):
         for s in Story.objects.exclude(overview='').only('id', 'overview'):
             if s.overview[-1] not in '.!?"\'”’)':
                 Story.objects.filter(pk=s.pk).update(overview='')
-        since = timezone.now() - timedelta(days=3)
+        since = timezone.now() - timedelta(days=14)
         done = tried = 0
         qs = Story.objects.filter(published__gte=since, overview='').order_by('-published')
         for s in qs.select_related('category', 'market').prefetch_related('articles')[:300]:
@@ -32,8 +32,7 @@ class Command(BaseCommand):
                 break
             if not is_relevant(s):
                 continue
-            excerpts = [clean_summary(a.summary, a.title) for a in s.articles.all()]
-            excerpts = [e for e in excerpts if e]
+            excerpts = ai_material(s)
             tried += 1
             try:
                 text = ai.make_overview(s.title, excerpts, labels=ai.story_labels(s))

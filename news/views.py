@@ -24,7 +24,7 @@ from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
 from .models import Article, Category, Event, Firm, Market, Source, Story, Subscriber
-from .summaries import fetch_description, probe
+from .summaries import fetch_article_text, fetch_description, probe
 from . import ai
 from .services import (FINAL_CLOSE_RE, FIRST_CLOSE_RE, ROUND_RE, close_fund_name, close_manager,
                        format_usd, is_fund_close, is_relevant, keyword_match, tidy)
@@ -71,7 +71,7 @@ def bold_names(story):
     return mark_safe(''.join(out))
 
 
-def story_blurb(story, limit=240):
+def story_blurb(story, limit=520):
     """One short paragraph to show under a headline: the AI overview if there is one, otherwise
     the first publisher excerpt. Returns (text, is_ai)."""
     if story.overview:
@@ -135,12 +135,22 @@ _bg_lock = threading.Lock()
 _bg_last = 0.0
 
 
+def ai_material(story, timeout=6):
+    """What the AI may use: the article's opening paragraphs if readable, plus publisher excerpts."""
+    arts = sorted(story.articles.all(), key=lambda a: a.published)
+    excerpts = [e for e in (clean_summary(a.summary, a.title) for a in arts) if e][:2]
+    for a in arts[:2]:
+        text = fetch_article_text(a.link, timeout)
+        if len(text) >= 300:
+            return [text] + excerpts
+    return excerpts
+
+
 def _write_overviews(ids):
     """Background job: write AI overviews for these stories (the ones people are looking at)."""
     try:
         for story in story_qs().filter(pk__in=ids, overview=''):
-            excerpts = [clean_summary(a.summary, a.title) for a in story.articles.all()]
-            excerpts = [e for e in excerpts if e]
+            excerpts = ai_material(story)
             try:
                 text = ai.make_overview(story.title, excerpts, timeout=15, labels=ai.story_labels(story))
             except ai.RateLimited:
@@ -183,8 +193,7 @@ def story_page(request, pk):
                 a.save(update_fields=['summary'])
     if not story.overview and ai.enabled() and time.time() - _ai_tried.get(story.pk, 0) > 3600:
         _ai_tried[story.pk] = time.time()
-        excerpts = [clean_summary(a.summary, a.title) for a in arts]
-        excerpts = [e for e in excerpts if e]
+        excerpts = ai_material(story, timeout=4)
         try:
             text = ai.make_overview(story.title, excerpts, timeout=8, labels=ai.story_labels(story))
         except Exception:
