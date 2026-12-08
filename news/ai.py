@@ -42,8 +42,8 @@ def enabled():
 def make_overview(headline, excerpts, timeout=20, labels=''):
     """Return an overview string, '' if the model says to skip. Raises RateLimited on HTTP 429."""
     key = os.environ.get('GROQ_API_KEY', '').strip()
-    if not key:
-        return ''
+    if not key or not excerpts:
+        return ''  # never write a summary from a headline alone
     material = f"Headline: {headline}\n" + '\n'.join(f"Excerpt: {e}" for e in excerpts[:3])
     if labels:
         material += f"\nLabels: {labels}"

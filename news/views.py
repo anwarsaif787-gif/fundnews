@@ -13,6 +13,7 @@ from django.http import HttpResponse, HttpResponseForbidden
 
 from django.contrib.syndication.views import Feed
 from django.core import signing
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Count
@@ -34,6 +35,18 @@ from .services import (FINAL_CLOSE_RE, FIRST_CLOSE_RE, ROUND_RE, close_fund_name
 def story_qs():
     return (Story.objects.select_related('category', 'market')
             .prefetch_related('articles__source', 'firms'))
+
+
+CACHE_SECONDS = 300
+
+
+def cached(key, build):
+    """Read from the database at most once every 5 minutes for each key."""
+    value = cache.get(key)
+    if value is None:
+        value = build()
+        cache.set(key, value, CACHE_SECONDS)
+    return value
 
 
 def bold_names(story):
@@ -61,7 +74,7 @@ def bold_names(story):
 def story_blurb(story, limit=240):
     """One short paragraph to show under a headline: the AI overview if there is one, otherwise
     the first publisher excerpt. Returns (text, is_ai)."""
-    if story.overview:
+    if story.overview and has_excerpt(story):
         text, is_ai = story.overview, True
     else:
         text, is_ai = '', False
@@ -72,6 +85,11 @@ def story_blurb(story, limit=240):
     if len(text) > limit:
         text = text[:limit].rsplit(' ', 1)[0].rstrip(' ,;:-') + '…'
     return text, is_ai
+
+
+def has_excerpt(story):
+    """True if at least one publisher gave real text, not only a headline."""
+    return any(clean_summary(a.summary, a.title) for a in story.articles.all())
 
 
 def decorate(stories):
@@ -85,6 +103,8 @@ def decorate(stories):
                 seen.add(pub)
                 s.also.append({'publisher': pub, 'link': a.link})
         s.amount_text = format_usd(s.amount_usd)
+        if s.overview and not has_excerpt(s):
+            s.overview = ''  # written from the headline only, so it may be guesswork
         s.blurb, s.blurb_ai = story_blurb(s)
         s.title_html = bold_names(s)
         pks = [a.pk for a in s.articles.all()]
@@ -173,7 +193,7 @@ def story_page(request, pk):
     first = notes[0] if notes else {'publisher': story.publisher, 'link': story.link, 'published': story.published}
     texts = [n for n in notes if n['text']]
     now = timezone.now()
-    latest = decorate([x for x in story_qs()[:120] if is_relevant(x) and x.pk != story.pk][:10])
+    latest = [x for x in cached('recent', recent_stories) if x.pk != story.pk][:10]
     return render(request, 'news/story.html', base_ctx(
         request, story=story, first=first, notes=notes, texts=texts[:3],
         latest=latest, heading=story.title))
@@ -192,9 +212,9 @@ def _ordered(items, wanted):
 def base_ctx(request, section='news', **extra):
     ctx = {
         'section': section,
-        'categories': _ordered(Category.objects.annotate(n=Count('story')), TOPIC_ORDER),
-        'markets': _ordered(Market.objects.annotate(n=Count('story')), MARKET_ORDER),
-        'total': Story.objects.count(),
+        'categories': cached('categories', lambda: _ordered(Category.objects.annotate(n=Count('story')), TOPIC_ORDER)),
+        'markets': cached('markets', lambda: _ordered(Market.objects.annotate(n=Count('story')), MARKET_ORDER)),
+        'total': cached('total', Story.objects.count),
         'q': request.GET.get('q', '').strip(),
         'subscribed': request.GET.get('subscribed'),
         'current': None,
@@ -226,6 +246,10 @@ def top_closes(limit=3):
             for s in rows[:limit]]
 
 
+def recent_stories():
+    return decorate([s for s in story_qs()[:300] if is_relevant(s)][:200])
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -235,7 +259,7 @@ def home(request):
             heading=f"{len(items)} result{'s' if len(items) != 1 else ''} for “{q}”"))
 
     now = timezone.now()
-    recent = decorate([s for s in story_qs()[:300] if is_relevant(s)][:200])
+    recent = cached('recent', recent_stories)
     fresh = [s for s in recent if now - s.published <= timedelta(hours=48)]
     pool = fresh if len(fresh) >= 3 else recent  # prefer the last 48 hours for the top stories
     # A story with a summary is preferred for the top spots.
@@ -246,7 +270,7 @@ def home(request):
     feed = [s for s in recent if s.id not in shown][:30]
 
     sections = []
-    for c in _ordered(Category.objects.all(), TOPIC_ORDER):
+    for c in cached('categories', lambda: _ordered(Category.objects.annotate(n=Count('story')), TOPIC_ORDER)):
         stories = [s for s in recent if s.category_id == c.id][:5]
         if stories:
             sections.append({'name': c.name, 'stories': stories})
@@ -254,12 +278,13 @@ def home(request):
     _fill_visible(ranked + [x for sec in sections for x in sec['stories']] + feed)
     return render(request, 'news/home.html', base_ctx(
         request, mode='home', lead=lead, top=top, items=feed, sections=sections,
-        closes_box=top_closes()))
+        closes_box=cached('closes_box', top_closes)))
 
 
 def category_page(request, category):
     cat = get_object_or_404(Category, name__iexact=category)
-    items = decorate([s for s in story_qs().filter(category=cat)[:200] if is_relevant(s)][:80])
+    items = cached(f'category:{cat.pk}', lambda: decorate(
+        [s for s in story_qs().filter(category=cat)[:200] if is_relevant(s)][:80]))
     return render(request, 'news/home.html', base_ctx(
         request, mode='list', items=items, heading=cat.name, current=cat.name,
         sub=f"Latest {cat.name.lower()} stories from every source we follow."))
@@ -267,7 +292,8 @@ def category_page(request, category):
 
 def market_page(request, slug):
     market = get_object_or_404(Market, slug=slug)
-    items = decorate([s for s in story_qs().filter(market=market)[:200] if is_relevant(s)][:80])
+    items = cached(f'market:{market.pk}', lambda: decorate(
+        [s for s in story_qs().filter(market=market)[:200] if is_relevant(s)][:80]))
     return render(request, 'news/home.html', base_ctx(
         request, mode='list', items=items, heading=market.name, current_market=market.slug,
         sub=f"Fund news for {market.name.lower()}."))

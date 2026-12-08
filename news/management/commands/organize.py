@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from news.models import Article, Story
+from news.models import Article, Category, Story
 from news.services import is_blocked_publisher, is_noise, load_context, process_article
 
 
@@ -38,6 +38,11 @@ class Command(BaseCommand):
             Story.objects.all().delete()
         else:
             Story.objects.filter(articles__isnull=True).delete()
+        # Correct the topic of stories already saved
+        fundraising = Category.objects.filter(name='Fundraising').first()
+        if fundraising:
+            (Story.objects.filter(title__iregex=r'fund-?rais(e|es|ed|ing)')
+             .exclude(category=fundraising).update(category=fundraising))
         ctx = load_context()
         n = 0
         for a in (Article.objects.filter(story__isnull=True)

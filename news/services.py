@@ -349,6 +349,9 @@ def find_story(title, published, firm_ids, amount, index):
     return best
 
 
+FUNDRAISE_RE = re.compile(r'\bfund-?rais(?:e|es|ed|ing)\b', re.I)
+
+
 def process_article(article, ctx=None):
     """Give an article its topic, market, firms and a Story. Safe to re-run."""
     if article.story_id:
@@ -358,6 +361,8 @@ def process_article(article, ctx=None):
     text = title.lower()  # headline only, without the ' - Publisher' ending
 
     category = article.category
+    if FUNDRAISE_RE.search(text):
+        category = next((c for c in ctx['categories'] if c.name == 'Fundraising'), category)
     if category is None:
         category = next((c for c in ctx['categories'] if keyword_match(text, c.keywords)), None)
     market = next((m for m in ctx['markets'] if keyword_match(text, m.keywords)), None)
