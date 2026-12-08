@@ -19,11 +19,11 @@
 
     {% if story.overview %}
       <p class="story-text overview">{{ story.overview }}</p>
-      <p class="ai-label">AI-generated summary. It may contain errors; check the original report.</p>
+      <p class="ai-label">AI-generated summary, sometimes from the headline only. It may contain errors; check the original report.</p>
     {% elif texts %}
       <p class="story-text">{{ texts.0.text }} <span class="by">{{ texts.0.publisher }}</span></p>
     {% else %}
-      <p class="story-text muted">Read the full report at {{ story.publisher }} using the button below.</p>
+      <p class="story-text muted">{{ story.blurb }}</p>
     {% endif %}
 
     <div class="story-actions">

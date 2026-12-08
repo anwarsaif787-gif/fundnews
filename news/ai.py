@@ -21,13 +21,11 @@ SYSTEM = (
 
 
 SYSTEM_HEADLINE = (
-    "You write one short overview for a private-markets news website. You are given ONLY a headline "
-    "and a few labels (publisher, topic, deal value, firms); you have not read the article. "
-    "Write 1 or 2 plain sentences (under 45 words) that say what the headline reports, in your own words. "
-    "You may explain a financial term in the headline in general terms (for example what a pension "
-    "buyout is), but add NO facts about this particular event: no names, numbers, dates, reasons or "
-    "outcomes that are not in the headline or labels. Do not speculate. "
-    "If the headline is too vague to say anything, answer exactly: SKIP"
+    "You are given ONLY a news headline and a few labels; you have not read the article. "
+    "Restate what the headline reports as 1 plain sentence (under 35 words), in your own words. "
+    "Add NOTHING that is not in the headline: no background, no description of any company, "
+    "no reasons, effects or opinions. "
+    "If the headline is too vague to restate, answer exactly: SKIP"
 )
 
 
@@ -42,8 +40,8 @@ def enabled():
 def make_overview(headline, excerpts, timeout=20, labels=''):
     """Return an overview string, '' if the model says to skip. Raises RateLimited on HTTP 429."""
     key = os.environ.get('GROQ_API_KEY', '').strip()
-    if not key or not excerpts:
-        return ''  # never write a summary from a headline alone
+    if not key:
+        return ''
     material = f"Headline: {headline}\n" + '\n'.join(f"Excerpt: {e}" for e in excerpts[:3])
     if labels:
         material += f"\nLabels: {labels}"

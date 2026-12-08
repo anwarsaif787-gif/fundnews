@@ -74,7 +74,7 @@ def bold_names(story):
 def story_blurb(story, limit=240):
     """One short paragraph to show under a headline: the AI overview if there is one, otherwise
     the first publisher excerpt. Returns (text, is_ai)."""
-    if story.overview and has_excerpt(story):
+    if story.overview:
         text, is_ai = story.overview, True
     else:
         text, is_ai = '', False
@@ -87,9 +87,15 @@ def story_blurb(story, limit=240):
     return text, is_ai
 
 
-def has_excerpt(story):
-    """True if at least one publisher gave real text, not only a headline."""
-    return any(clean_summary(a.summary, a.title) for a in story.articles.all())
+def basic_line(story):
+    """Shown until a summary exists: only facts we already hold, so nothing is guessed."""
+    parts = [f"Reported by {story.publisher}."]
+    if story.category_id:
+        parts.append(f"Topic: {story.category.name}.")
+    if story.amount_usd:
+        parts.append(f"Amount in headline: {format_usd(story.amount_usd)}.")
+    parts.append("Open the story for the original report.")
+    return ' '.join(parts)
 
 
 def decorate(stories):
@@ -103,9 +109,10 @@ def decorate(stories):
                 seen.add(pub)
                 s.also.append({'publisher': pub, 'link': a.link})
         s.amount_text = format_usd(s.amount_usd)
-        if s.overview and not has_excerpt(s):
-            s.overview = ''  # written from the headline only, so it may be guesswork
         s.blurb, s.blurb_ai = story_blurb(s)
+        s.blurb_basic = not s.blurb
+        if s.blurb_basic:
+            s.blurb = basic_line(s)
         s.title_html = bold_names(s)
         pks = [a.pk for a in s.articles.all()]
         s.url = f"/story/{min(pks)}/" if pks else s.link
@@ -152,7 +159,7 @@ def _fill_visible(stories):
     global _bg_last
     if not ai.enabled() or time.time() - _bg_last < 60:
         return
-    ids = [s.id for s in stories if not s.overview and not s.blurb][:15]
+    ids = [s.id for s in stories if not s.overview and s.blurb_basic][:15]
     if ids and _bg_lock.acquire(blocking=False):
         _bg_last = time.time()
         threading.Thread(target=_write_overviews, args=(ids,), daemon=True).start()
@@ -288,7 +295,7 @@ def home(request):
     fresh = [s for s in recent if now - s.published <= timedelta(hours=48)]
     pool = fresh if len(fresh) >= 3 else recent  # prefer the last 48 hours for the top stories
     # A story with a summary is preferred for the top spots.
-    ranked = sorted(pool, key=lambda s: score(s, now) + (8 if s.blurb else 0), reverse=True)[:6]
+    ranked = sorted(pool, key=lambda s: score(s, now) + (0 if s.blurb_basic else 8), reverse=True)[:6]
     lead = ranked[0] if ranked else None
     top = ranked[1:]
     shown = {s.id for s in ranked}
@@ -501,7 +508,7 @@ def _run_refresh():
         call_command('prune_old')
         call_command('fetch_news')
         call_command('organize')
-        call_command('fill_summaries', limit=40)
+        call_command('fill_summaries', limit=100)
         call_command('ai_overviews', limit=70)
     finally:
         _refresh_lock.release()

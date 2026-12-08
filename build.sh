@@ -7,6 +7,14 @@ python manage.py collectstatic --no-input
 python manage.py migrate
 python manage.py setup_defaults
 python manage.py add_feeds
+python manage.py shell -c "
+from news.models import Story
+from news.views import clean_summary
+ids = [s.pk for s in Story.objects.exclude(overview='').prefetch_related('articles')
+       if not any(clean_summary(a.summary, a.title) for a in s.articles.all())]
+Story.objects.filter(pk__in=ids).update(overview='')
+print('Headline-only summaries to rewrite:', len(ids))
+" || true
 
 # Create or reset the editor login from the username and password set in Render.
 python manage.py shell -c "
