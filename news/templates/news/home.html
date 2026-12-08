@@ -15,7 +15,7 @@
         <a class="read" href="{{ lead.link }}" target="_blank" rel="noopener">Read at {{ lead.publisher }}</a>
         {% if lead.also %}
           <span class="lead-also">Also reported by
-            {% for x in lead.also|slice:":3" %}<a href="{{ x.link }}" target="_blank" rel="noopener">{{ x.publisher }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+            {% for x in lead.also %}<a href="{{ x.link }}" target="_blank" rel="noopener">{{ x.publisher }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>
         {% endif %}
       </p>
     </article>
@@ -51,7 +51,7 @@
         <p class="k"><span>{{ s.market.name|default:sec.name }}</span>{% if s.amount_text %}<span class="k-amt">{{ s.amount_text }}</span>{% endif %}</p>
         <a class="t" href="{{ s.url }}">{{ s.title_html }}</a>
         {% if s.blurb %}<p class="item-blurb">{{ s.blurb|truncatewords:85 }}</p>{% endif %}
-        <p class="srcs">{% for f in s.firms.all|slice:":1" %}<a class="chip" href="/firms/{{ f.slug }}/">{{ f.name }}</a>{% endfor %}<a class="from" href="{{ s.link }}" target="_blank" rel="noopener">{{ s.publisher }} &#8599;</a>{% if s.also %}<span class="more">and {{ s.also|length }} other{{ s.also|length|pluralize }}</span>{% endif %}</p>
+        <p class="srcs">{% for f in s.firms.all|slice:":1" %}<a class="chip" href="/firms/{{ f.slug }}/">{{ f.name }}</a>{% endfor %}<a class="from" href="{{ s.link }}" target="_blank" rel="noopener">{{ s.publisher }} &#8599;</a>{% if s.also %}<span class="more">also {% for x in s.also %}<a href="{{ x.link }}" target="_blank" rel="noopener">{{ x.publisher }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</p>
       </li>
       {% endfor %}
     </ul>

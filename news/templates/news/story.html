@@ -13,8 +13,7 @@
     <h1>{{ story.title }}</h1>
     <p class="story-meta">
       {{ story.published|date:"l, j F Y" }}. First reported by
-      <a href="{{ first.link }}" target="_blank" rel="noopener">{{ first.publisher }}</a>{% if story.also %}
-      and {{ story.also|length }} other{{ story.also|length|pluralize }}{% endif %}.
+      <a href="{{ first.link }}" target="_blank" rel="noopener">{{ first.publisher }}</a>{% if story.also %}, also reported by {% for x in story.also %}<a href="{{ x.link }}" target="_blank" rel="noopener">{{ x.publisher }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
     </p>
 
     {% if story.overview %}

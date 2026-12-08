@@ -208,6 +208,9 @@ def story_page(request, pk):
                       'published': a.published, 'text': clean_summary(a.summary, title)})
     first = notes[0] if notes else {'publisher': story.publisher, 'link': story.link, 'published': story.published}
     texts = [n for n in notes if n['text']]
+    # Every publisher, each named once, apart from the first one
+    others = {x['publisher']: x for x in notes if x['publisher'] != first['publisher']}
+    story.also = list(others.values())
     now = timezone.now()
     latest = [x for x in cached('recent', recent_stories) if x.pk != story.pk][:10]
     return render(request, 'news/story.html', base_ctx(

@@ -10,7 +10,7 @@
       <span class="pub">{{ s.publisher }}</span>
       {% if s.also %}
         <span class="also">also reported by
-          {% for x in s.also|slice:":3" %}<a href="{{ x.link }}" target="_blank" rel="noopener">{{ x.publisher }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if s.also|length > 3 %} and {{ s.also|length|add:"-3" }} more{% endif %}
+          {% for x in s.also %}<a href="{{ x.link }}" target="_blank" rel="noopener">{{ x.publisher }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
         </span>
       {% endif %}
       {% if s.amount_text %}<span class="amt">{{ s.amount_text }}</span>{% endif %}
