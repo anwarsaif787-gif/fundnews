@@ -52,6 +52,9 @@ GENERIC = set('raise raises raised raising funding fund funds round amt close cl
 # subscribe pages, and website front pages that Google News sometimes returns.
 NOISE_RE = re.compile(
     r':\s*(performance|fund performance|profile|overview)\s*$|'
+    r'\bbest (places?|firms?|companies|employers?) to work\b|\bgreat place to work\b|'
+    r'\bawards?\s+(20\d\d|winners?|shortlist|finalists?|ceremony)\b|\b(wins?|won|named|receives?|honou?red with)\b.{0,60}\bawards?\b|'
+    r'\b(sponsored content|sponsored post|advertorial|paid content|partner content)\b|'
     r'\b(fires?|fired|dismisses|sacks?)\b.{0,60}\bseasons?\b|'
     r'\b(head coach|coach|quarterback|nfl|nba|nhl|mlb|ncaa|premier league|touchdown|playoffs?|athletic director)\b|'
     r'\b(price target|stock market|s&p 500|dow jones|52-week|short interest|dividends?|earnings (call|report|beat|miss|preview)|'
