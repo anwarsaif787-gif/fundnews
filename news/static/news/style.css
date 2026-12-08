@@ -32,8 +32,7 @@ a { color: inherit; }
 
 .masthead { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding-top: 22px; padding-bottom: 16px; }
 .brand { font-family: var(--serif); font-weight: 700; font-size: 1.7rem; letter-spacing: -.01em;
-         color: var(--gold); text-decoration: none; display: inline-flex; align-items: center; }
-.brand img { height: 44px; width: auto; display: block; }
+         color: var(--gold); text-decoration: none; }
 .brand::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 6px;
                 background: var(--amber); border-radius: 50%; }
 
