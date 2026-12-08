@@ -471,3 +471,65 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .foot-bottom { max-width: var(--wrap); margin: 36px auto 0; padding-top: 18px; border-top: 1px solid rgba(242, 227, 208, .2); }
 .foot-bottom p { max-width: 90ch; font-size: .82rem; opacity: .75; }
 @media (max-width: 900px) { .foot-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot-about { grid-column: 1 / -1; } }
+/* =====================================================================
+   NEW COLOURS (purple, white, near-black). Colours only: no layout,
+   size, font or spacing is changed. Keep this block at the very bottom.
+   ===================================================================== */
+:root {
+  --mocha: #0D0D1F;
+  --gold: #EEE9FB;
+  --amber: #C4B0FF;
+  --coral: #C4B0FF;
+  --rose: #7C4DEB;
+  --espresso: #0D0D1F;
+  --paper: #FFFFFF;
+  --amber-ink: #5B2BD9;
+  --line: rgba(13, 13, 31, .14);
+  --line-dark: rgba(238, 233, 251, .3);
+}
+
+/* Top band, search and dotted fade */
+.band { background: #5B2BD9; }
+.search input { background: rgba(255, 255, 255, .14); }
+.search input::placeholder { color: rgba(238, 233, 251, .75); }
+.search input:focus { background: rgba(255, 255, 255, .22); }
+.markets span { color: rgba(238, 233, 251, .75); }
+.halftone::before { background: radial-gradient(circle at center, #5B2BD9 0 1.9px, transparent 2.5px) 0 0 / 7px 7px; }
+.halftone::after { background: linear-gradient(to bottom, #5B2BD9 0%, transparent 100%); }
+
+/* Buttons */
+.hero .read, .read-lg, .signup button, .sub-form button { background: #5B2BD9; color: #fff; }
+.switch a.is-active, .f-group a.on, .cap-tabs button.on { background: #5B2BD9; border-color: #5B2BD9; color: #fff; }
+.sub-btn { border-color: #5B2BD9; color: #5B2BD9; }
+.sub-btn:hover, .sub-pop[open] .sub-btn { background: #5B2BD9; color: #fff; }
+
+/* Lines, boxes and soft backgrounds */
+.rail li a { border-bottom-color: rgba(13, 13, 31, .14); }
+.signup input { border-color: rgba(13, 13, 31, .3); }
+.bar-track { background: rgba(13, 13, 31, .08); }
+.f-group a:hover { background: rgba(91, 43, 217, .08); }
+.cap { border-color: #E4E2EE; border-top-color: #5B2BD9; }
+.cap-tabs { border-color: #D3CFE6; }
+.cap-track { background: #EDEDF3; }
+.cap-bars button:hover, .cap-bars button.on { background: #F4F1FC; }
+.cap-detail li { border-top-color: #E4E2EE; }
+.sub-form { background: #F7F5FD; border-color: #DDD8EE; }
+.sub-form input { border-color: #BDB6D6; }
+
+/* Grey text (was warm brown) */
+.story-meta, .ai-label, .story-text .by, .by, .muted,
+.closes-sub, .rank-total, .rank th, .top .src { color: #6B6B7B; }
+.rank .n { color: #8A8A99; }
+.story-text.muted, .lead-meta, .page-sub, .lead-also,
+.topic-block .item-blurb, .topic-block .srcs,
+.rank .fund, .rank .date, .rank td.c-market, .cap-sum { color: #4A4A5C; }
+.rank .nsrc { color: #6B6B7B; }
+.cap-fund, .cap-note { color: #5A5A6C; }
+.f-group a { color: #3A3A4C; }
+.blurb, .lead-blurb { color: #2A2A3C; }
+
+/* Footer */
+.foot-form input { border-color: rgba(238, 233, 251, .35); }
+.foot-form input::placeholder { color: rgba(238, 233, 251, .6); }
+.foot-form button { color: #0D0D1F; }
+.foot-bottom { border-top-color: rgba(238, 233, 251, .2); }
