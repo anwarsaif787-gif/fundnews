@@ -411,7 +411,7 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .lead-also { color: #4A3A3D; }
 .amt-dark { color: var(--amber-ink); }
 .top { border-left: 1px solid var(--line); }
-.top h2 { color: #000; }
+.top h2 { color: #d6b6f5; }
 .top li { border-bottom: 1px solid var(--line); }
 .top li::before { color: var(--amber-ink); }
 .top li a { color: #000; }
