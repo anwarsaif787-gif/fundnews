@@ -3,6 +3,8 @@ read fund sizes and group reports of the same event into one Story."""
 import re
 from datetime import timedelta
 
+from django.utils import timezone
+
 from .models import Category, Firm, Market, Story
 
 # Some sites refuse requests that don't look like a browser or feed reader.
@@ -294,8 +296,23 @@ WEAK = set('startup startups indian india company companies global venture capit
            'infrastructure credit debt growth seed series round'.split())
 
 
-def find_story(title, published, firm_ids, amount=None):
-    """Find an existing Story about the same event, or None.
+def story_index(ctx):
+    """Recent stories, read from the database once per run (not once per article) and kept in memory."""
+    if 'stories' not in ctx:
+        since = timezone.now() - timedelta(days=10)
+        firm_map = {}
+        for sid, fid in Story.firms.through.objects.filter(story__published__gte=since).values_list('story_id', 'firm_id'):
+            firm_map.setdefault(sid, set()).add(fid)
+        ctx['stories'] = [
+            {'id': sid, 'tok': tokens(title) - GENERIC, 'title': title, 'amount': amount, 'count': count,
+             'published': published, 'firms': firm_map.get(sid, set())}
+            for sid, title, amount, count, published in Story.objects.filter(published__gte=since).values_list(
+                'id', 'title', 'amount_usd', 'article_count', 'published')]
+    return ctx['stories']
+
+
+def find_story(title, published, firm_ids, amount, index):
+    """Find an existing story (an entry of story_index) about the same event, or None.
 
     Generic words ("raises", "funding", "fund") are ignored when comparing, and
     two headlines need at least two distinctive words in common (a firm or
@@ -305,20 +322,20 @@ def find_story(title, published, firm_ids, amount=None):
         return None
     window = timedelta(days=3)
     best, best_sim = None, 0
-    qs = Story.objects.filter(published__gte=published - window,
-                              published__lte=published + window).prefetch_related('firms')
-    for s in qs:
-        other = tokens(s.title) - GENERIC
+    for s in index:
+        if not (published - window <= s['published'] <= published + window):
+            continue
+        other = s['tok']
         if not other:
             continue
         common = tok & other
         strong = common - WEAK
         sim = len(common) / len(tok | other)
-        shared_firm = bool({f.id for f in s.firms.all()} & firm_ids)
-        tol = 0.06 if (RUPEE_RE.search(title) or RUPEE_RE.search(s.title)) else 0.02
-        same_size = bool(amount and s.amount_usd and
-                         abs(amount - s.amount_usd) / max(amount, s.amount_usd) < tol)
-        if s.article_count >= 8:
+        shared_firm = bool(s['firms'] & firm_ids)
+        tol = 0.06 if (RUPEE_RE.search(title) or RUPEE_RE.search(s['title'])) else 0.02
+        same_size = bool(amount and s['amount'] and
+                         abs(amount - s['amount']) / max(amount, s['amount']) < tol)
+        if s['count'] >= 8:
             continue  # stop runaway clusters
         match = (
             (len(strong) >= 2 and sim >= 0.4)
@@ -347,8 +364,10 @@ def process_article(article, ctx=None):
     amount = parse_amount(title)
     firm_ids = {f.id for f in firms}
 
-    story = find_story(title, article.published, firm_ids, amount)
-    if story:
+    index = story_index(ctx)
+    entry = find_story(title, article.published, firm_ids, amount, index)
+    if entry:
+        story = Story.objects.get(pk=entry['id'])
         story.article_count += 1
         if article.published > story.published:
             story.published = article.published
@@ -360,12 +379,18 @@ def process_article(article, ctx=None):
             story.amount_usd = amount  # when reports differ, use the lower figure
         story.save()
         story.firms.add(*firms)
+        entry['count'] = story.article_count
+        entry['published'] = story.published
+        entry['amount'] = story.amount_usd
+        entry['firms'] |= firm_ids
     else:
         story = Story.objects.create(
             title=title[:300], link=article.link, publisher=publisher[:100],
             category=category, market=market, amount_usd=amount,
             published=article.published)
         story.firms.set(firms)
+        index.append({'id': story.pk, 'tok': tokens(story.title) - GENERIC, 'title': story.title, 'amount': amount,
+                      'count': 1, 'published': story.published, 'firms': set(firm_ids)})
 
     article.story = story
     article.category = category
