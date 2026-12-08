@@ -39,6 +39,8 @@ QUERIES = [
     ('hedge fund launch', 'Hedge funds'), ('private equity acquires', 'Private equity deals'),
     ('pension fund commits private equity', 'Pension commitments'),
     ('private funds SEC regulation', 'Regulation'), ('private equity appoints partner', 'People moves'),
+    ('law firm advises private equity fund', 'Law firms'),
+    ('private equity fund administrator', 'Fund services'),
 ]
 
 
@@ -51,6 +53,15 @@ class Command(BaseCommand):
             if not c.keywords:
                 c.keywords = kw
                 c.save()
+        # More words for Service providers, added once to the existing list
+        sp = Category.objects.get(name='Service providers')
+        words = [w.strip() for w in sp.keywords.split(',') if w.strip()]
+        new = [w for w in ('fund administration', 'fund services', 'advises', 'advised', 'placement agent',
+                           'custodian', 'clifford chance', 'ropes & gray', 'goodwin', 'paul hastings')
+               if w not in words]
+        if new:
+            sp.keywords = ', '.join(words + new)
+            sp.save()
         for i, (name, kw) in enumerate(MARKETS):
             m, _ = Market.objects.get_or_create(name=name, defaults={'keywords': kw, 'order': i})
             if not m.keywords:
