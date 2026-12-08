@@ -16,6 +16,7 @@ from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import connection
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -175,32 +176,52 @@ def _fill_visible(stories):
         threading.Thread(target=_write_overviews, args=(ids,), daemon=True).start()
 
 
+_page_lock = threading.Lock()
+
+
+def _prepare_story(story_id, article_ids, want_ai):
+    """Background job for one opened story: fetch missing publisher summaries, then the AI overview."""
+    try:
+        for a in Article.objects.filter(pk__in=article_ids):
+            text = fetch_description(a.link, timeout=5)
+            if text:
+                a.summary = text
+                a.save(update_fields=['summary'])
+        if want_ai:
+            story = story_qs().get(pk=story_id)
+            if not story.overview:
+                excerpts = ai_material(story, timeout=4)
+                try:
+                    text = ai.make_overview(story.title, excerpts, timeout=8, labels=ai.story_labels(story))
+                except Exception:
+                    text = ''
+                if text:
+                    Story.objects.filter(pk=story_id).update(overview=text)
+    except Exception:
+        pass
+    finally:
+        _page_lock.release()
+        connection.close()
+
+
 def story_page(request, pk):
     article = get_object_or_404(Article.objects.select_related('story'), pk=pk)
     if not article.story_id:
         return redirect(article.link)
     story = decorate([story_qs().get(pk=article.story_id)])[0]
     arts = sorted(story.articles.all(), key=lambda a: a.published)
-    # Fetch a missing summary from the publisher's page the first time a story is opened
-    for a in arts[:3]:
-        if not clean_summary(a.summary, a.title):
-            if time.time() - _summary_tried.get(a.pk, 0) < 6 * 3600:
-                continue  # already tried recently; do not slow the page down again
-            _summary_tried[a.pk] = time.time()
-            text = fetch_description(a.link, timeout=5)
-            if text:
-                a.summary = text
-                a.save(update_fields=['summary'])
-    if not story.overview and ai.enabled() and time.time() - _ai_tried.get(story.pk, 0) > 3600:
-        _ai_tried[story.pk] = time.time()
-        excerpts = ai_material(story, timeout=4)
-        try:
-            text = ai.make_overview(story.title, excerpts, timeout=8, labels=ai.story_labels(story))
-        except Exception:
-            text = ''
-        if text:
-            story.overview = text
-            Story.objects.filter(pk=story.pk).update(overview=text)
+    # Missing summaries are fetched in the background, so opening a story never waits on
+    # publisher websites or the AI. They appear the next time the story is opened.
+    now_t = time.time()
+    todo = [a.pk for a in arts[:3]
+            if not clean_summary(a.summary, a.title) and now_t - _summary_tried.get(a.pk, 0) >= 6 * 3600]
+    want_ai = bool(not story.overview and ai.enabled() and now_t - _ai_tried.get(story.pk, 0) > 3600)
+    if (todo or want_ai) and _page_lock.acquire(blocking=False):
+        for pk in todo:
+            _summary_tried[pk] = now_t
+        if want_ai:
+            _ai_tried[story.pk] = now_t
+        threading.Thread(target=_prepare_story, args=(story.pk, todo, want_ai), daemon=True).start()
     notes = []
     for a in arts:
         title, pub = tidy(a.title, a.source.name)
