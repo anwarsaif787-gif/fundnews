@@ -1,13 +1,13 @@
-/* Palette: white page, black text, purple #5B2EE0 accent, light lavender panels, black footer. */
+/* Palette: white page, black text, purple #D4634A accent, light lavender panels, black footer. */
 :root {
-  --mocha: #5B2EE0;
+  --mocha: #D4634A;
   --gold: #FFFFFF;
-  --amber: #CDBDFF;
-  --coral: #CDBDFF;
-  --rose: #4A22C8;
+  --amber: #F2C9BC;
+  --coral: #F2C9BC;
+  --rose: #B8442C;
   --espresso: #111111;
   --paper: #FFFFFF;
-  --amber-ink: #5B2EE0;
+  --amber-ink: #D4634A;
   --line: rgba(17, 17, 17, .14);
   --line-dark: rgba(255, 255, 255, .3);
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
@@ -479,16 +479,16 @@ body { color: #111; }
 .search button:hover { background: #fff; color: #111; }
 .markets span { color: rgba(255, 255, 255, .72); }
 .topics a.is-active { color: var(--mocha); }
-.tag, .empty code, .banner-ok { background: #EFEAFF; color: var(--mocha); }
+.tag, .empty code, .banner-ok { background: #F7F2E3; color: var(--mocha); }
 a.tag:hover, .tag-dark { background: var(--amber); color: #111; }
 .banner-bad { color: #111; }
-.rail { background: #F4F1FF; }
+.rail { background: #F7F2E3; }
 .topic-block { background: none; box-shadow: none; border-top: 2px solid #111; }
-.ev-date { background: #F4F1FF; }
-.signup input { border-color: rgba(91, 46, 224, .35); color: #111; }
+.ev-date { background: #F7F2E3; }
+.signup input { border-color: rgba(212, 99, 74, .35); color: #111; }
 .signup button { color: #fff; }
 .rail li a { border-bottom-color: rgba(17, 17, 17, .14); }
-.bar-track { background: rgba(91, 46, 224, .12); }
+.bar-track { background: rgba(212, 99, 74, .12); }
 .sub-form { background: #F7F5FF; border-color: #D6D0EA; }
 .sub-form input { border-color: #BDB5DA; }
 .sub-btn { color: #111; border-color: #111; }
@@ -506,15 +506,15 @@ a.headline, .also, .story h1, .story-meta a, .coverage h2, .latest h2, .page-tit
 .rank .n { color: #777; }
 .cap-fund, .cap-note { color: #555; }
 .f-group a { color: #333; }
-.f-group a:hover { background: rgba(91, 46, 224, .08); }
+.f-group a:hover { background: rgba(212, 99, 74, .08); }
 .top li a { color: #111; }
 
 /* Boxes, borders and charts */
-.cap { border-color: #E4E0F0; }
+.cap { border-color: #D8CDB0; }
 .cap-tabs { border-color: #D6D0EA; }
-.cap-bars button:hover, .cap-bars button.on { background: #F4F1FF; }
-.cap-track { background: #ECE8F7; }
-.cap-detail li { border-top-color: #E4E0F0; }
+.cap-bars button:hover, .cap-bars button.on { background: #F7F2E3; }
+.cap-track { background: #E2D8BF; }
+.cap-detail li { border-top-color: #D8CDB0; }
 .cap-bars button.on { box-shadow: inset 3px 0 0 var(--mocha); }
 
 /* Footer */
@@ -544,11 +544,11 @@ body { background: #EBE3CE; }
 .topic-block li, .feed li, .rail li a { border-color: rgba(17, 17, 17, .16); }
 
 /* Main news: only the company names are red; the rest of the headline stays black. */
-.lead h1 strong { color: #CD6E5A; font-weight: 700; }
+.lead h1 strong { color: #D4634A; font-weight: 700; }
 
 /* Company names are red in every headline (main news, top headlines, topic lists, latest). */
-.top li a strong, a.headline strong, .topic-block li a.t strong, .layout .headline strong { color: #CD6E5A; font-weight: 700; }
+.top li a strong, a.headline strong, .topic-block li a.t strong, .layout .headline strong { color: #D4634A; font-weight: 700; }
 
-/* Site name in red */
-.band .brand, .brand { color: #CD6E5A; }
-.brand::after { background: #CD6E5A; }
+/* Site name: white on the terracotta band */
+.band .brand, .brand { color: #FFFFFF; }
+.brand::after { background: #F7F2E3; }
