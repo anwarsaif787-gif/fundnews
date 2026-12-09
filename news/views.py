@@ -261,6 +261,25 @@ def story_page(request, pk):
         title, pub = tidy(a.title, a.source.name)
         notes.append({'publisher': pub, 'link': a.link, 'title': title,
                       'published': a.published, 'text': clean_summary(a.summary, title)})
+    # A story with one publisher may have a twin: another story about the same event from another
+    # site (the grouping can miss it). Show that site's report under Coverage as well.
+    if len({n['publisher'] for n in notes}) < 2:
+        try:
+            from .services import find_story, story_index
+            index = [x for x in story_index({}) if x['id'] != story.pk]
+            twin = find_story(story.title, story.published, {f.pk for f in story.firms.all()},
+                              story.amount_usd, index)
+            if twin:
+                have = {n['publisher'] for n in notes}
+                for a in Article.objects.filter(story_id=twin['id']).select_related('source').order_by('published'):
+                    title, pub = tidy(a.title, a.source.name)
+                    if pub not in have:
+                        have.add(pub)
+                        notes.append({'publisher': pub, 'link': a.link, 'title': title,
+                                      'published': a.published, 'text': clean_summary(a.summary, title)})
+                notes.sort(key=lambda n: n['published'])
+        except Exception:
+            pass
     first = notes[0] if notes else {'publisher': story.publisher, 'link': story.link, 'published': story.published}
     texts = [n for n in notes if n['text']]
     # Every publisher, each named once, apart from the first one
