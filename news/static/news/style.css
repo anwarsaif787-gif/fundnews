@@ -574,3 +574,16 @@ body { background: #EBE3CE; }
 .search button { background: #D4634A; color: #fff; }
 .search button:hover { background: #111; color: #fff; }
 .halftone { display: none; }
+
+/* ---------- Typewriter site name that jumps once when the page opens ---------- */
+.brand { font-family: "Courier Prime", "Courier New", Courier, monospace; font-weight: 700; font-size: 1.45rem;
+         letter-spacing: 0; display: inline-block; animation: brand-jump 1.1s ease-out .3s 1 both; }
+@keyframes brand-jump {
+  0%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-16px); }
+  40% { transform: translateY(0); }
+  58% { transform: translateY(-8px); }
+  76% { transform: translateY(0); }
+  88% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) { .brand { animation: none; } }
