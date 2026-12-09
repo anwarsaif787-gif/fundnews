@@ -132,6 +132,20 @@ def basic_line(story):
     return ' '.join(parts)
 
 
+def same_pub(a, b):
+    """True if two publisher names are the same outlet, e.g. "Financial Times" and
+    "Financial Times Private Equity" (the second is a section of the first)."""
+    x, y = a.lower().split(), b.lower().split()
+    if not x or not y:
+        return a == b
+    n = min(len(x), len(y))
+    return x[:n] == y[:n]
+
+
+def seen_pub(name, seen):
+    return any(same_pub(name, p) for p in seen)
+
+
 def decorate(stories):
     """Add 'also reported by' publishers and a readable fund size to each story."""
     for s in stories:
@@ -139,7 +153,7 @@ def decorate(stories):
         s.also = []
         for a in s.articles.all():
             _, pub = tidy(a.title, a.source.name)
-            if pub not in seen:
+            if not seen_pub(pub, seen):
                 seen.add(pub)
                 s.also.append({'publisher': pub, 'link': a.link})
         s.amount_text = format_usd(s.amount_usd)
@@ -261,20 +275,26 @@ def story_page(request, pk):
         title, pub = tidy(a.title, a.source.name)
         notes.append({'publisher': pub, 'link': a.link, 'title': title,
                       'published': a.published, 'text': clean_summary(a.summary, title)})
+    # One line for each real publisher (sections of the same outlet count as one)
+    kept = []
+    for n in notes:
+        if not seen_pub(n['publisher'], [k['publisher'] for k in kept]):
+            kept.append(n)
+    notes = kept
     # A story with one publisher may have a twin: another story about the same event from another
     # site (the grouping can miss it). Show that site's report under Coverage as well.
-    if len({n['publisher'] for n in notes}) < 2:
+    if len(notes) < 2:
         try:
             from .services import find_story, story_index
             index = [x for x in story_index({}) if x['id'] != story.pk]
             twin = find_story(story.title, story.published, {f.pk for f in story.firms.all()},
                               story.amount_usd, index)
             if twin:
-                have = {n['publisher'] for n in notes}
+                have = [n['publisher'] for n in notes]
                 for a in Article.objects.filter(story_id=twin['id']).select_related('source').order_by('published'):
                     title, pub = tidy(a.title, a.source.name)
-                    if pub not in have:
-                        have.add(pub)
+                    if not seen_pub(pub, have):
+                        have.append(pub)
                         notes.append({'publisher': pub, 'link': a.link, 'title': title,
                                       'published': a.published, 'text': clean_summary(a.summary, title)})
                 notes.sort(key=lambda n: n['published'])
@@ -283,7 +303,7 @@ def story_page(request, pk):
     first = notes[0] if notes else {'publisher': story.publisher, 'link': story.link, 'published': story.published}
     texts = [n for n in notes if n['text']]
     # Every publisher, each named once, apart from the first one
-    others = {x['publisher']: x for x in notes if x['publisher'] != first['publisher']}
+    others = {x['publisher']: x for x in notes if not same_pub(x['publisher'], first['publisher'])}
     story.also = list(others.values())
     now = timezone.now()
     latest = [x for x in cached('recent', recent_stories) if x.pk != story.pk][:10]
