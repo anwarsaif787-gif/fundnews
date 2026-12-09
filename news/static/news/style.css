@@ -471,72 +471,68 @@ a.headline:hover { color: var(--amber-ink); text-decoration: underline; text-dec
 .foot-bottom { max-width: var(--wrap); margin: 36px auto 0; padding-top: 18px; border-top: 1px solid rgba(242, 227, 208, .2); }
 .foot-bottom p { max-width: 90ch; font-size: .82rem; opacity: .75; }
 @media (max-width: 900px) { .foot-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot-about { grid-column: 1 / -1; } }
-/* =====================================================================
-   NEW COLOURS (deep midnight plum). Colours only: no layout,
-   size, font or spacing is changed. Keep this block at the very bottom.
-   ===================================================================== */
+/* Palette (from the client's mockup): Maroon #560E1C, Cream #F6EADC, Gold #F7C96F.
+   Added: Sand #F2E3D0 (light text on maroon, panels), Rose #9A2B42 and Wine #8A1F35 (accents on cream),
+   Night #33060F (footer). */
 :root {
-  --bg: #1A0F23;
-  --text: #f5f1fa;
-  --link: #d6b6f5;
-  --accent: #A56DE2;
-  --line: #382C44;
-  --line-dark: rgba(245, 241, 250, .12);
+  --mocha: #560E1C;
+  --gold: #F2E3D0;
+  --amber: #F7C96F;
+  --coral: #F7C96F;
+  --rose: #9A2B42;
+  --espresso: #33060F;
+  --paper: #F6EADC;
+  --amber-ink: #8A1F35;
+  --line: rgba(86, 14, 28, .2);
+  --line-dark: rgba(246, 234, 220, .22);
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --wrap: 1180px;
 }
 
 /* Top band, search and dotted fade */
-.band { background: var(--bg); }
-.search input { background: rgba(245, 241, 250, .14); }
-.search input::placeholder { color: rgba(245, 241, 250, .75); }
-.search input:focus { background: rgba(245, 241, 250, .22); }
-.markets span { color: rgba(245, 241, 250, .75); }
-.halftone::before { background: radial-gradient(circle at center, var(--bg) 0 1.9px, transparent 2.5px) 0 0 / 7px 7px; }
-.halftone::after { background: linear-gradient(to bottom, var(--bg) 0%, transparent 100%); }
+.band { background: var(--mocha); color: var(--gold); }
+.search input { background: rgba(246, 234, 220, .1); border: 1px solid var(--line-dark); color: var(--gold); }
+.search input::placeholder { color: rgba(246, 234, 220, .65); }
+.search input:focus { background: rgba(246, 234, 220, .16); border-color: var(--gold); }
+.markets span { color: rgba(246, 234, 220, .65); }
+.halftone::before { background: radial-gradient(circle at center, var(--mocha) 0 1.9px, transparent 2.5px) 0 0 / 7px 7px; }
+.halftone::after { background: linear-gradient(to bottom, var(--mocha) 0%, transparent 100%); }
 
 /* Buttons */
-.hero .read, .read-lg, .signup button, .sub-form button { background: var(--accent); color: var(--bg); }
-.switch a.is-active, .f-group a.on, .cap-tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-.sub-btn { border-color: var(--accent); color: var(--accent); }
-.sub-btn:hover, .sub-pop[open] .sub-btn { background: var(--accent); color: var(--bg); }
+.hero .read, .read-lg, .signup button, .sub-form button { background: var(--amber); color: var(--mocha); }
+.switch a.is-active, .f-group a.on, .cap-tabs button.on { background: var(--mocha); border-color: var(--mocha); color: var(--gold); }
+.sub-btn { border-color: var(--mocha); color: var(--mocha); }
+.sub-btn:hover, .sub-pop[open] .sub-btn { background: var(--mocha); color: var(--gold); }
 
 /* Lines, boxes and soft backgrounds */
-.rail li a { border-bottom-color: var(--line); }
-.signup input { border-color: var(--line); }
-.bar-track { background: rgba(56, 44, 68, .08); }
-.f-group a:hover { background: rgba(165, 109, 226, .08); }
-.cap { border-color: var(--line); border-top-color: var(--accent); }
-.cap-tabs { border-color: var(--line); }
-.cap-track { background: #24152E; }
-.cap-bars button:hover, .cap-bars button.on { background: #24152E; }
-.cap-detail li { border-top-color: var(--line); }
-.sub-form { background: #24152E; border-color: var(--line); }
-.sub-form input { border-color: var(--line); }
+.rail li a { border-bottom-color: rgba(86, 14, 28, .22); }
+.signup input { border-color: rgba(86, 14, 28, .35); }
+.bar-track { background: rgba(86, 14, 28, .12); }
+.f-group a:hover { background: rgba(86, 14, 28, .08); }
+.cap { border-color: #E3D6CB; border-top-color: var(--mocha); }
+.cap-tabs { border-color: #D9C6B5; }
+.cap-track { background: #EFE3D6; }
+.cap-bars button:hover, .cap-bars button.on { background: #F6EADC; }
+.cap-detail li { border-top-color: #E3D6CB; }
+.sub-form { background: #FCF4EA; border-color: #E3CFB8; }
+.sub-form input { border-color: #C9AE96; }
 
 /* Text colours */
 .story-meta, .ai-label, .story-text .by, .by, .muted,
-.closes-sub, .rank-total, .rank th, .top .src { color: var(--accent); }
-.rank .n { color: var(--accent); }
+.closes-sub, .rank-total, .rank th, .top .src { color: #7A4A55; }
+.rank .n { color: #8A6A72; }
 .story-text.muted, .lead-meta, .page-sub, .lead-also,
 .topic-block .item-blurb, .topic-block .srcs,
-.rank .fund, .rank .date, .rank td.c-market, .cap-sum { color: var(--text); }
-.rank .nsrc { color: var(--accent); }
-.cap-fund, .cap-note { color: var(--text); }
-.f-group a { color: var(--text); }
-.blurb, .lead-blurb { color: var(--text); }
+.rank .fund, .rank .date, .rank td.c-market, .cap-sum { color: #4A3A3D; }
+.rank .nsrc { color: #6E4450; }
+.cap-fund, .cap-note { color: #5A4448; }
+.f-group a { color: #3B2B2E; }
+.blurb, .lead-blurb { color: #2B1A1D; }
 
 /* Footer */
-.foot-form input { border-color: rgba(245, 241, 250, .35); }
-.foot-form input::placeholder { color: rgba(245, 241, 250, .6); }
-.foot-form button { color: var(--bg); }
-.foot-bottom { border-top-color: rgba(245, 241, 250, .2); }
-
-/* Map legacy variable names to the new midnight plum palette */
-:root {
-  --mocha: var(--bg);
-  --gold: var(--text);
-  --amber: var(--accent);
-  --amber-ink: var(--accent);
-  --paper: var(--bg);
-  --espresso: var(--bg);
-  --rose: var(--accent);
-}
+.foot-form input { border-color: rgba(242, 227, 208, .35); }
+.foot-form input::placeholder { color: rgba(242, 227, 208, .6); }
+.foot-form button { color: #33060F; }
+.foot-bottom { border-top-color: rgba(242, 227, 208, .2); }
+.top h2, .top li a, .rank-head h2, .rank .size, .rank .mgr a, .rank .srcl, .story-text, .topic-block li a.t, .f-group h2, .f-group a, .lead h1, .cap-detail li a { color: var(--mocha); }
