@@ -548,3 +548,7 @@ body { background: #EBE3CE; }
 
 /* Company names are red in every headline (main news, top headlines, topic lists, latest). */
 .top li a strong, a.headline strong, .topic-block li a.t strong, .layout .headline strong { color: #D62828; font-weight: 700; }
+
+/* Site name in red */
+.band .brand, .brand { color: #FF3B3B; }
+.brand::after { background: #FF3B3B; }
