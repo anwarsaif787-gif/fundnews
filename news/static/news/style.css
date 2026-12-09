@@ -544,11 +544,11 @@ body { background: #EBE3CE; }
 .topic-block li, .feed li, .rail li a { border-color: rgba(17, 17, 17, .16); }
 
 /* Main news: only the company names are red; the rest of the headline stays black. */
-.lead h1 strong { color: #D62828; font-weight: 700; }
+.lead h1 strong { color: #CD6E5A; font-weight: 700; }
 
 /* Company names are red in every headline (main news, top headlines, topic lists, latest). */
-.top li a strong, a.headline strong, .topic-block li a.t strong, .layout .headline strong { color: #D62828; font-weight: 700; }
+.top li a strong, a.headline strong, .topic-block li a.t strong, .layout .headline strong { color: #CD6E5A; font-weight: 700; }
 
 /* Site name in red */
-.band .brand, .brand { color: #FF3B3B; }
-.brand::after { background: #FF3B3B; }
+.band .brand, .brand { color: #CD6E5A; }
+.brand::after { background: #CD6E5A; }
