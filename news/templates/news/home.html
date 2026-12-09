@@ -9,7 +9,7 @@
         <span>{{ lead.publisher }}, {{ lead.published|date:"j M Y" }}</span>
         {% if lead.amount_text %}<span class="amt amt-dark">{{ lead.amount_text }}</span>{% endif %}
       </p>
-      <h1{% if lead.blurb %} class="has-blurb"{% endif %}><a href="{{ lead.url }}">{{ lead.title }}</a></h1>
+      <h1{% if lead.blurb %} class="has-blurb"{% endif %}><a href="{{ lead.url }}">{% firstof lead.title_html lead.title %}</a></h1>
       {% if lead.blurb %}<p class="lead-blurb">{{ lead.blurb }}{% if lead.blurb_ai %} <span class="ai-chip">AI summary</span>{% endif %}</p>{% endif %}
       <p class="lead-actions">
         <a class="read" href="{{ lead.link }}" target="_blank" rel="noopener">Read at {{ lead.publisher }}</a>

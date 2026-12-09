@@ -542,3 +542,6 @@ body { background: #EBE3CE; }
 .cap-tabs button:not(.on) { background: transparent; }
 .signup input, .sub-form input { background: #F7F2E3; }
 .topic-block li, .feed li, .rail li a { border-color: rgba(17, 17, 17, .16); }
+
+/* Main news: only the company names are red; the rest of the headline stays black. */
+.lead h1 strong { color: #D62828; font-weight: 700; }
