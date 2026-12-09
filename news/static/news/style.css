@@ -587,3 +587,12 @@ body { background: #EBE3CE; }
   88% { transform: translateY(-3px); }
 }
 @media (prefers-reduced-motion: reduce) { .brand { animation: none; } }
+
+/* ---------- Footer without the black box: same background as the page ---------- */
+.foot { background: transparent; color: #111111; border-top: 1px solid rgba(17, 17, 17, .18); }
+.foot-col a { color: #111111; }
+.foot-col h2 { color: var(--mocha); }
+.foot-form input { border-color: rgba(17, 17, 17, .3); background: #FFFFFF; color: #111111; }
+.foot-form input::placeholder { color: rgba(17, 17, 17, .55); }
+.foot-form button { background: var(--mocha); color: #FFFFFF; }
+.foot-bottom { border-top-color: rgba(17, 17, 17, .18); }
