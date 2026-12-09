@@ -522,3 +522,14 @@ a.headline, .also, .story h1, .story-meta a, .coverage h2, .latest h2, .page-tit
 .foot-form input::placeholder { color: rgba(255, 255, 255, .65); }
 .foot-form button { background: var(--mocha); color: #fff; }
 .foot-bottom { border-top-color: rgba(255, 255, 255, .2); }
+
+/* Shorter front page: smaller main headline (3 lines at most) and 2 to 3 line summaries.
+   The full summary is on the story page. */
+.lead h1 { font-size: clamp(1.55rem, 2.7vw, 2.3rem); line-height: 1.15; margin-bottom: 14px;
+           display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.lead h1.has-blurb { margin-bottom: 12px; }
+.lead-blurb { font-size: 1rem; line-height: 1.55; margin-bottom: 18px;
+              display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.blurb, .topic-block .item-blurb { font-size: .92rem; line-height: 1.5;
+              display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lead-meta { margin-bottom: 12px; }
