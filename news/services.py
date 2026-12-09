@@ -199,6 +199,8 @@ PRIVATE_RE = re.compile(
 
 def is_relevant(story):
     """True if the story is about funds or investing (used to filter the home page)."""
+    if is_noise(story.title) or is_blocked_publisher(story.title, story.publisher or ''):
+        return False  # hidden at once, even before the clean-up run deletes it
     if not story.firms.all():
         if OFFTOPIC_RE.search(story.title) and not FUNDWORD_RE.search(story.title):
             return False
