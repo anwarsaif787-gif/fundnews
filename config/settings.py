@@ -38,6 +38,11 @@ if RENDER_HOST:
     ALLOWED_HOSTS.append(RENDER_HOST)
     CSRF_TRUSTED_ORIGINS.append("https://" + RENDER_HOST)
 
+# The site's own domain name
+for _domain in ("privatemarketsmonitor.com", "www.privatemarketsmonitor.com"):
+    ALLOWED_HOSTS.append(_domain)
+    CSRF_TRUSTED_ORIGINS.append("https://" + _domain)
+
 # Token that lets the hourly job ask the site to fetch new stories.
 REFRESH_TOKEN = os.environ.get("REFRESH_TOKEN", "")
 
