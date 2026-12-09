@@ -545,3 +545,6 @@ body { background: #EBE3CE; }
 
 /* Main news: only the company names are red; the rest of the headline stays black. */
 .lead h1 strong { color: #D62828; font-weight: 700; }
+
+/* Company names are red in every headline (main news, top headlines, topic lists, latest). */
+.top li a strong, a.headline strong, .topic-block li a.t strong, .layout .headline strong { color: #D62828; font-weight: 700; }

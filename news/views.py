@@ -148,6 +148,7 @@ def decorate(stories):
         if s.blurb_basic:
             s.blurb = basic_line(s)
         s.title_html = bold_names(s)
+        s.title_html = lead_title_html(s)
         pks = [a.pk for a in s.articles.all()]
         s.url = f"/story/{min(pks)}/" if pks else s.link
     return stories
