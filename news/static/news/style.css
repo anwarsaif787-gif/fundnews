@@ -596,3 +596,15 @@ body { background: #EBE3CE; }
 .foot-form input::placeholder { color: rgba(17, 17, 17, .55); }
 .foot-form button { background: var(--mocha); color: #FFFFFF; }
 .foot-bottom { border-top-color: rgba(17, 17, 17, .18); }
+
+/* ---------- Markets line slides slowly from left to right ---------- */
+.markets { flex-wrap: nowrap; gap: 20px; }
+.markets > span { flex: none; }
+.mq { flex: 1; min-width: 0; overflow: hidden;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
+.mq-track { display: flex; width: max-content; animation: mq-slide 40s linear infinite; }
+.mq-track a { flex: none; margin-right: 28px; white-space: nowrap; }
+.mq:hover .mq-track, .mq:focus-within .mq-track { animation-play-state: paused; }
+@keyframes mq-slide { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .mq-track { animation: none; } .mq-copy { display: none; } }

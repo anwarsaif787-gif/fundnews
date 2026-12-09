@@ -38,9 +38,14 @@
   {% if markets %}
   <nav class="markets" aria-label="Markets">
     <span>Markets</span>
+    <div class="mq"><div class="mq-track">
     {% for m in markets %}
       <a href="/markets/{{ m.slug }}/" class="{% if m.slug == current_market %}is-active{% endif %}">{{ m.name }}</a>
     {% endfor %}
+    {% for m in markets %}
+      <a href="/markets/{{ m.slug }}/" class="mq-copy" aria-hidden="true" tabindex="-1">{{ m.name }}</a>
+    {% endfor %}
+    </div></div>
   </nav>
   {% endif %}
 
