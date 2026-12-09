@@ -1,5 +1,5 @@
 {% extends "news/base.html" %}
-{% block title %}{{ story.title }} | Private Markets Monitor{% endblock %}
+{% block title %}{{ story.title }} | Fund News{% endblock %}
 
 {% block hero %}{% endblock %}
 
@@ -58,12 +58,13 @@
       <ul>
         {% for n in notes %}
         <li><a href="{{ n.link }}" target="_blank" rel="noopener">{{ n.title }}</a>
-            <span class="by">{{ n.publisher }}, {{ n.published|date:"j M" }}</span></li>
+            <span class="by">{{ n.publisher }}, {{ n.published|date:"j M" }}</span>
+            {% if n.text %}<p class="cov-text">{{ n.text|truncatewords:45 }}</p>{% endif %}</li>
         {% endfor %}
       </ul>
     </section>
     {% endif %}
-    <p class="muted small">Private Markets Monitor links to the original reporting and shows short excerpts from each publisher's own feed. We do not write these stories.</p>
+    <p class="muted small">Fund News links to the original reporting and shows short excerpts from each publisher's own feed. We do not write these stories.</p>
   </article>
 
   <aside class="latest">

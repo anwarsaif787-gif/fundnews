@@ -552,3 +552,6 @@ body { background: #EBE3CE; }
 /* Site name: white on the terracotta band */
 .band .brand, .brand { color: #FFFFFF; }
 .brand::after { background: #F7F2E3; }
+
+/* Short excerpt from each publisher under its headline */
+.coverage .cov-text { margin: 6px 0 0; font-size: .9rem; line-height: 1.5; color: #444; }
