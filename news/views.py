@@ -72,6 +72,39 @@ def bold_names(story):
     return mark_safe(''.join(out))
 
 
+_GENERIC = {'the', 'a', 'an', 'new', 'us', 'uk', 'eu', 'private', 'private-equity', 'pe', 'fund', 'funds', 'global',
+            'asian', 'european', 'american', 'top', 'how', 'why', 'what', 'who', 'is', 'as', 'in', 'on', 'at',
+            'texas', 'sec', 'cftc', 'dol', 'ceo', 'cio'}
+
+
+def lead_title_html(story):
+    """Main headline with the company name in <strong> (styled red). Uses the tracked firm names;
+    if none match, the first run of capitalised words that is not a generic word."""
+    html = story.title_html
+    if '<strong>' in str(html):
+        return html
+    words = story.title.split()
+    start = None
+    for i, w in enumerate(words):
+        core = w.strip(',.:;()"\'')
+        if core[:1].isupper() and core.lower() not in _GENERIC and not re.match(r'^[\W\d]', core):
+            start = i
+            break
+    if start is None:
+        return html
+    end = start + 1
+    while end < len(words) and end - start < 3:
+        core = words[end].strip(',.:;()"\'')
+        if core[:1].isupper() and core.lower() not in _GENERIC and not re.match(r'^[\W\d]', core):
+            end += 1
+        else:
+            break
+    name = ' '.join(words[start:end]).rstrip(',.:;')
+    out = [escape(' '.join(words[:start])), '<strong>' + escape(name) + '</strong>',
+           escape(words[end - 1][len(words[end - 1].rstrip(',.:;')):] + ' ' + ' '.join(words[end:]))]
+    return mark_safe(' '.join(x for x in (out[0], out[1] + out[2].rstrip()) if x).replace('</strong> ', '</strong> ', 1))
+
+
 def story_blurb(story, limit=520):
     """One short paragraph to show under a headline: the AI overview if there is one, otherwise
     the first publisher excerpt. Returns (text, is_ai)."""
@@ -330,6 +363,8 @@ def home(request):
     # A story with a summary is preferred for the top spots.
     ranked = sorted(pool, key=lambda s: score(s, now) + (0 if s.blurb_basic else 8), reverse=True)[:6]
     lead = ranked[0] if ranked else None
+    if lead:
+        lead.title_html = lead_title_html(lead)
     top = ranked[1:]
     shown = {s.id for s in ranked}
     feed = [s for s in recent if s.id not in shown][:30]
@@ -503,13 +538,13 @@ def _back(request):
 
 def about(request):
     return render(request, 'news/about.html', base_ctx(
-        request, section='about', heading='About Private Markets Monitor',
+        request, section='about', heading='About Fund News',
         source_count=Source.objects.count(), story_count=Story.objects.count(),
         firm_count=Firm.objects.count()))
 
 
 class LatestStories(Feed):
-    title = "Private Markets Monitor"
+    title = "Fund News"
     link = "/"
     description = "Latest private markets and fund stories."
 
@@ -612,7 +647,7 @@ def unsubscribe(request, token):
         '<title>Unsubscribed</title>'
         '<body style="font-family:Georgia,serif;background:#FBF4E4;color:#3B2C1E;max-width:30rem;margin:4rem auto;padding:0 1rem">'
         '<h1>You are unsubscribed</h1><p>We will not send you any more emails.</p>'
-        '<p><a href="/" style="color:#8F4F12">Back to Private Markets Monitor</a></p></body>')
+        '<p><a href="/" style="color:#8F4F12">Back to Fund News</a></p></body>')
 
 
 # ---------- email test page (editors only) ----------
@@ -633,7 +668,7 @@ def test_email(request):
         info.append("Add ?to=your@email.com to the address to send a test email.")
         return HttpResponse("\n".join(info), content_type='text/plain')
     try:
-        send_mail('Private Markets Monitor test email', 'If you can read this, sending works.', None, [to])
+        send_mail('Fund News test email', 'If you can read this, sending works.', None, [to])
         info.append(f"\nRESULT: sent to {to}. Check the inbox and the spam folder.")
     except Exception as exc:
         info.append(f"\nRESULT: FAILED\n{type(exc).__name__}: {exc}")
