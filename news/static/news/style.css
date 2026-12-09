@@ -533,3 +533,12 @@ a.headline, .also, .story h1, .story-meta a, .coverage h2, .latest h2, .page-tit
 .blurb, .topic-block .item-blurb { font-size: .92rem; line-height: 1.5;
               display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .lead-meta { margin-bottom: 12px; }
+
+/* Cream page background (#EBE3CE) with lighter cream highlight boxes. Text colours are unchanged. */
+:root { --paper: #EBE3CE; }
+body { background: #EBE3CE; }
+.tag, .empty code, .banner-ok, .rail, .ev-date, .cap-bars button:hover, .cap-bars button.on { background: #F7F2E3; }
+.cap { background: #F7F2E3; border-color: #D8CDB0; border-top-color: var(--mocha); }
+.cap-tabs button:not(.on) { background: transparent; }
+.signup input, .sub-form input { background: #F7F2E3; }
+.topic-block li, .feed li, .rail li a { border-color: rgba(17, 17, 17, .16); }
