@@ -8,7 +8,7 @@ from django.utils import timezone
 from .models import Category, Firm, Market, Story
 
 # Some sites refuse requests that don't look like a browser or feed reader.
-FEED_AGENT = 'Mozilla/5.0 (compatible; PrivateMarketsMonitor/1.0; +http://127.0.0.1:8000)'
+FEED_AGENT = 'Mozilla/5.0 (compatible; FundNews/1.0; +http://127.0.0.1:8000)'
 
 # Approximate exchange rates used only to rank fund sizes. Edit as needed.
 FX = {'$': 1.0, 'us$': 1.0, '€': 1.08, '£': 1.27}
@@ -63,7 +63,7 @@ NOISE_RE = re.compile(
     r'(top|best) stocks?|penny stocks?|stock (picks?|alert))\b|'
     r'\bstocks?\s+(soars?|jumps?|surges?|rallies|rallys|falls?|drops?|slides?|plunges?|climbs?)\b|'
     r'^\s*articles about\b|'
-    r'stock price\b.{0,12}\b(news|history|quote)|\(\d{6}\.(ss|sz|hk)\)|\bmanagement to join\b|'
+    r'\bstock\s+(price|prices|quotes?|charts?|data|forecast|analysis|history)\b|\bshare\s+prices?\b|\(\s*[A-Z]{1,5}\s*\)\s*(stock|shares?)\b|\bstock\s+price\b.{0,12}\b(news|history|quote)|\(\d{6}\.(ss|sz|hk)\)|\bmanagement to join\b|'
     r'\bHDB\b.*\bfor\s+(sale|rent|room)|\bm_\d{5,}|^\s*capital structure\b|\bfor\s+(rent|sale)\s*$|'
     r'^\s*(form\s+([0-9]|s-|n-)|sign[ -]?in\b|log[ -]?in\b|subscribe\b)'
     r'|stories about startups|^\s*yourstory\s*\|'
