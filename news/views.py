@@ -402,6 +402,38 @@ def top_pool(recent, now):
     return recent
 
 
+TOP_MIX = (('Fundraising', 3), ('LPs', 1), ('Deals', 1))  # the five Top headlines: 3 + 1 + 1
+
+
+def top_headlines(pool, recent, now, lead):
+    """Top headlines: three Fundraising stories, one LPs story and one Deals story. Each is the
+    best of its topic in the newest window, then from older stories if that is not enough.
+    Any spot still empty is filled by the best remaining story."""
+    def key(s):
+        return score(s, now) + (0 if s.blurb_basic else 8)
+
+    taken = {lead.id} if lead else set()
+    chosen = []
+    for name, n in TOP_MIX:
+        got = 0
+        for source in (pool, recent):
+            for s in sorted(source, key=key, reverse=True):
+                if got >= n:
+                    break
+                if s.id not in taken and s.category_id and s.category and s.category.name == name:
+                    chosen.append(s)
+                    taken.add(s.id)
+                    got += 1
+    total = sum(n for _, n in TOP_MIX)
+    for s in sorted(pool, key=key, reverse=True):
+        if len(chosen) >= total:
+            break
+        if s.id not in taken:
+            chosen.append(s)
+            taken.add(s.id)
+    return sorted(chosen, key=key, reverse=True)
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -418,7 +450,8 @@ def home(request):
     lead = ranked[0] if ranked else None
     if lead:
         lead.title_html = lead_title_html(lead)
-    top = ranked[1:]
+    top = top_headlines(pool, recent, now, lead)
+    ranked = ([lead] if lead else []) + top
     shown = {s.id for s in ranked}
     feed = [s for s in recent if s.id not in shown][:30]
 
