@@ -17,7 +17,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import connection
-from django.db.models import Count
+from django.db.models import Count, Min
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape, strip_tags
@@ -591,6 +591,41 @@ def privacy(request):
 def terms(request):
     return render(request, 'news/terms.html', base_ctx(
         request, heading='Terms of use', contact_email=getattr(settings, 'CONTACT_EMAIL', '')))
+
+
+def robots(request):
+    site = request.build_absolute_uri('/').rstrip('/')
+    text = ("User-agent: *\n"
+            "Disallow: /admin/\n"
+            "Disallow: /refresh/\n"
+            "Disallow: /send-digest/\n"
+            "Disallow: /unsubscribe/\n"
+            "Disallow: /subscribe/\n"
+            "Disallow: /test-\n"
+            f"Sitemap: {site}/sitemap.xml\n")
+    return HttpResponse(text, content_type='text/plain')
+
+
+def sitemap(request):
+    """List of pages for search engines. Built at most once an hour."""
+    site = request.build_absolute_uri('/').rstrip('/')
+
+    def build():
+        paths = ['/', '/closes/', '/events/', '/firms/', '/about/', '/privacy/', '/terms/']
+        paths += [f'/category/{c}/' for c in Category.objects.values_list('name', flat=True)]
+        paths += [f'/markets/{m}/' for m in Market.objects.values_list('slug', flat=True)]
+        since = timezone.now() - timedelta(days=14)
+        stories = (Article.objects.filter(story__isnull=False, published__gte=since)
+                   .values('story_id').annotate(first=Min('id')).order_by('-first')[:1000])
+        paths += [f'/story/{x["first"]}/' for x in stories]
+        return paths
+
+    paths = cached('sitemap', build)
+    body = ['<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    body += [f'<url><loc>{escape(site + p)}</loc></url>' for p in paths]
+    body.append('</urlset>')
+    return HttpResponse('\n'.join(body), content_type='application/xml')
 
 
 class LatestStories(Feed):

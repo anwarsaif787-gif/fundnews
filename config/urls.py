@@ -24,4 +24,6 @@ urlpatterns = [
     path('test-feeds/', views.test_feeds, name='test_feeds'),
     path('test-email/', views.test_email, name='test_email'),
     path('feed.xml', views.LatestStories(), name='feed'),
+    path('robots.txt', views.robots, name='robots'),
+    path('sitemap.xml', views.sitemap, name='sitemap'),
 ]
