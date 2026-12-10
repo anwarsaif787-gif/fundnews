@@ -184,3 +184,6 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'loggers': {'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False}},
 }
+
+# Contact address shown on the privacy and terms pages (set CONTACT_EMAIL in Render).
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()

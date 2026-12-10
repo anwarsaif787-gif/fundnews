@@ -583,6 +583,16 @@ def about(request):
         firm_count=Firm.objects.count()))
 
 
+def privacy(request):
+    return render(request, 'news/privacy.html', base_ctx(
+        request, heading='Privacy policy', contact_email=getattr(settings, 'CONTACT_EMAIL', '')))
+
+
+def terms(request):
+    return render(request, 'news/terms.html', base_ctx(
+        request, heading='Terms of use', contact_email=getattr(settings, 'CONTACT_EMAIL', '')))
+
+
 class LatestStories(Feed):
     title = "Fund News"
     link = "/"

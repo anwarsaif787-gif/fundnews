@@ -1,0 +1,39 @@
+{% extends "news/base.html" %}
+
+{% block content %}
+<div class="page prose">
+  <p>Last updated 10 December 2026.</p>
+
+  <p>By using Private Markets Monitor you agree to these terms. If you do not agree, please do not use the site.</p>
+
+  <h2>What the site is</h2>
+  <p>Private Markets Monitor gathers headlines and short excerpts about private markets from other publishers and links to the original stories. We do not write these stories. They belong to their publishers, and you should read the full story on the publisher's site.</p>
+
+  <h2>Not financial advice</h2>
+  <p>Everything on this site is for general information. It is not investment, legal, tax or financial advice, and it is not an offer to buy or sell anything. Please speak to a qualified adviser before making any decision.</p>
+
+  <h2>Summaries and numbers can be wrong</h2>
+  <p>Summaries are written by AI. Fund sizes, firm names and topics are picked out by automatic rules. Any of these can be wrong or out of date. Check the original report before you rely on anything you read here.</p>
+
+  <h2>Publishers' content</h2>
+  <p>Headlines, excerpts and logos belong to their original publishers. If you are a publisher or rights holder and want your content changed or removed{% if contact_email %}, write to <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}, contact us using the details given on this site{% endif %}, and we will act promptly.</p>
+
+  <h2>Using the site</h2>
+  <ul>
+    <li>Do not try to break, overload or gain unauthorised access to the site.</li>
+    <li>Do not copy the site in bulk with automated tools without our permission.</li>
+    <li>You may link to any page of the site.</li>
+  </ul>
+
+  <h2>No guarantee</h2>
+  <p>We try to keep the site running and accurate, but we provide it as it is. We do not promise that it will always be available or free of errors. To the extent the law allows, we are not responsible for losses that come from using the site or relying on its content.</p>
+
+  <h2>Links to other sites</h2>
+  <p>We link to other websites and are not responsible for their content or practices.</p>
+
+  <h2>Changes</h2>
+  <p>We may update these terms. The date at the top shows when they last changed. Using the site after a change means you accept the new terms.</p>
+
+  <p>See also our <a href="/privacy/">privacy policy</a>.</p>
+</div>
+{% endblock %}
