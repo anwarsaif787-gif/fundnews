@@ -388,6 +388,20 @@ def build_sections(recent):
     return [{'name': c.name, 'stories': picked[c.id]} for c in cats if picked[c.id]]
 
 
+TOP_WINDOWS = (3, 6, 12, 24, 48)  # hours, tried from the newest window outwards
+
+
+def top_pool(recent, now):
+    """The stories the top spots are chosen from: the newest window that holds enough stories.
+    The top therefore changes as newer stories arrive, instead of one big story staying on top
+    for two days."""
+    for hours in TOP_WINDOWS:
+        pool = [s for s in recent if now - s.published <= timedelta(hours=hours)]
+        if len(pool) >= 6:
+            return pool
+    return recent
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -398,8 +412,7 @@ def home(request):
 
     now = timezone.now()
     recent = cached('recent', recent_stories)
-    fresh = [s for s in recent if now - s.published <= timedelta(hours=48)]
-    pool = fresh if len(fresh) >= 3 else recent  # prefer the last 48 hours for the top stories
+    pool = top_pool(recent, now)
     # A story with a summary is preferred for the top spots.
     ranked = sorted(pool, key=lambda s: score(s, now) + (0 if s.blurb_basic else 8), reverse=True)[:6]
     lead = ranked[0] if ranked else None
