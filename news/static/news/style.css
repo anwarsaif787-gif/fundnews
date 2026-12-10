@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Young+Serif&display=swap");
 /* Palette: white page, black text, purple #D4634A accent, light lavender panels, black footer. */
 :root {
   --mocha: #D4634A;
@@ -608,3 +609,7 @@ body { background: #EBE3CE; }
 .mq:hover .mq-track, .mq:focus-within .mq-track { animation-play-state: paused; }
 @keyframes mq-slide { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .mq-track { animation: none; } .mq-copy { display: none; } }
+
+/* Site name: heavy soft serif, all lowercase (keeps the jump when the page opens) */
+.brand { font-family: "Young Serif", Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.7rem;
+         letter-spacing: -.01em; text-transform: lowercase; }
