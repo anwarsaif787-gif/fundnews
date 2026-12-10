@@ -610,6 +610,10 @@ body { background: #EBE3CE; }
 @keyframes mq-slide { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .mq-track { animation: none; } .mq-copy { display: none; } }
 
-/* Site name: heavy soft serif, all lowercase (keeps the jump when the page opens) */
-.brand { font-family: "Young Serif", Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.7rem;
-         letter-spacing: -.01em; text-transform: lowercase; }
+/* Site name: heavy soft serif in capitals with a 3D (extruded) look. Keeps the jump when the page opens. */
+.brand { font-family: "Young Serif", Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.45rem;
+         letter-spacing: .06em; text-transform: uppercase; color: #E87A58;
+         text-shadow: 1px 1px 0 #A63F26, 2px 2px 0 #A63F26, 3px 3px 0 #8F3520, 4px 5px 6px rgba(0, 0, 0, .22); }
+.brand::after { box-shadow: 2px 2px 0 #A63F26; }
+@media (max-width: 640px) { .brand { font-size: 1.1rem; letter-spacing: .04em;
+         text-shadow: 1px 1px 0 #A63F26, 2px 2px 0 #8F3520; } }
