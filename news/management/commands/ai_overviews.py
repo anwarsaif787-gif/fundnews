@@ -21,13 +21,14 @@ class Command(BaseCommand):
             self.stdout.write("GROQ_API_KEY is not set; skipping.")
             return
         # Remove any overview that was cut off mid-sentence by an earlier version
-        for s in Story.objects.exclude(overview='').only('id', 'overview'):
-            if s.overview[-1] not in '.!?"\'”’)':
-                Story.objects.filter(pk=s.pk).update(overview='')
+        # (The database does the check itself, so no overview text is downloaded each run.)
+        (Story.objects.exclude(overview='')
+         .exclude(overview__regex=r'[.!?"\'”’)]$').update(overview=''))
         since = timezone.now() - timedelta(days=14)
         done = tried = 0
         qs = Story.objects.filter(published__gte=since, overview='').order_by('-published')
-        for s in qs.select_related('category', 'market').prefetch_related('articles')[:300]:
+        # Articles are read only for the few stories that really get an overview, not for all 300.
+        for s in qs.select_related('category', 'market').prefetch_related('firms')[:300]:
             if tried >= limit:
                 break
             if not is_relevant(s):
