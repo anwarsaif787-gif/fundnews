@@ -217,8 +217,13 @@ def is_relevant(story):
     return bool(story.firms.all() or PRIVATE_RE.search(story.title))
 
 
+# Loans, bonds and similar deals are not funds closing
+NOT_FUND_RE = re.compile(r'\b(credit facility|facility|loan|financing|refinanc\w*|bonds?|notes offering|ipo)\b', re.I)
+
+
 def is_fund_close(title):
-    return bool(CLOSE_RE.search(title)) and not ROUND_RE.search(title)
+    return bool(CLOSE_RE.search(title)) and not ROUND_RE.search(title) \
+        and not NOT_FUND_RE.search(title)
 
 
 STOP = set('the and for with from into over after says say new its this that '
@@ -414,7 +419,8 @@ def process_article(article, ctx=None):
 FIRST_CLOSE_RE = re.compile(
     r'\b(first|interim|initial|second|third|partial)\s+close\b|\bhalfway\b|\btargets?\b|\blaunch(?:es|ed)?\b|\bseeks?\b|\beyes?\b',
     re.I)
-FINAL_CLOSE_RE = re.compile(r'\b(final close|clos(?:e|es|ed|ing)|hard[- ]cap|wraps?|completes?)\b', re.I)
+FINAL_CLOSE_RE = re.compile(
+    r'\b(final close|clos(?:e|es|ed|ing)|hard[- ]cap|wraps?|completes?|raises?|raised|secures?|secured|lands)\b', re.I)
 
 _VERBS = ('closes close closed closing raises raise raised secures secured hits lands completes announces launches '
           'reaches holds wraps tops exceeds surpasses sets nears collects gathers garners gets nets bags '
