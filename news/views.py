@@ -342,7 +342,7 @@ def score(story, now):
     age_hours = max((now - story.published).total_seconds() / 3600, 0)
     big = 5 if story.amount_usd and story.amount_usd >= 1e9 else 0
     startup_round = -15 if ROUND_RE.search(story.title) else 0  # keep fund news on top
-    return story.article_count * 10 + big + startup_round - age_hours * 1.0
+    return story.article_count * 10 + big + startup_round - age_hours * 4.0
 
 
 # ---------- news pages ----------
@@ -388,7 +388,7 @@ def build_sections(recent):
     return [{'name': c.name, 'stories': picked[c.id]} for c in cats if picked[c.id]]
 
 
-TOP_WINDOWS = (3, 6, 12, 24, 48)  # hours, tried from the newest window outwards
+TOP_WINDOWS = (1, 2, 3, 6, 12, 24, 48)  # hours, tried from the newest window outwards
 
 
 def top_pool(recent, now):
@@ -745,7 +745,7 @@ def unsubscribe(request, token):
         '<title>Unsubscribed</title>'
         '<body style="font-family:Georgia,serif;background:#FBF4E4;color:#3B2C1E;max-width:30rem;margin:4rem auto;padding:0 1rem">'
         '<h1>You are unsubscribed</h1><p>We will not send you any more emails.</p>'
-        '<p><a href="/" style="color:#8F4F12">Back to Fund News</a></p></body>')
+        '<p><a href="/" style="color:#8F4F12">Back to Private Markets Monitor</a></p></body>')
 
 
 # ---------- email test page (editors only) ----------
