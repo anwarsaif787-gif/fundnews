@@ -610,10 +610,19 @@ body { background: #EBE3CE; }
 @keyframes mq-slide { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .mq-track { animation: none; } .mq-copy { display: none; } }
 
-/* Site name: heavy soft serif in capitals with a 3D (extruded) look. Keeps the jump when the page opens. */
-.brand { font-family: "Young Serif", Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.45rem;
-         letter-spacing: .06em; text-transform: uppercase; color: #E87A58;
-         text-shadow: 1px 1px 0 #A63F26, 2px 2px 0 #A63F26, 3px 3px 0 #8F3520, 4px 5px 6px rgba(0, 0, 0, .22); }
-.brand::after { box-shadow: 2px 2px 0 #A63F26; }
-@media (max-width: 640px) { .brand { font-size: 1.1rem; letter-spacing: .04em;
-         text-shadow: 1px 1px 0 #A63F26, 2px 2px 0 #8F3520; } }
+/* Site name: capitals, embossed (pressed into the page). Keeps the jump when the page opens. */
+.brand { font-family: "Young Serif", Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.3rem;
+         letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+         color: #E5532A;
+         text-shadow: -1px -1px 1px rgba(255, 255, 255, .95), 1px 1px 1px rgba(60, 40, 10, .55),
+                      2px 2px 3px rgba(60, 40, 10, .35); }
+.brand::after { background: #E5532A; box-shadow: -1px -1px 1px rgba(255, 255, 255, .95), 1px 1px 2px rgba(60, 40, 10, .5); }
+/* (the .band selector wins over the plain .brand rule above) */
+.band .brand { color: #E5532A; }
+/* Keep the menu on one line (About was dropping to a second line) */
+@media (min-width: 900px) {
+  .masthead { gap: 22px; flex-wrap: nowrap; }
+  .sections { flex-wrap: nowrap; white-space: nowrap; gap: 18px; }
+  .search input { width: 170px; }
+}
+@media (max-width: 640px) { .brand { font-size: 1rem; letter-spacing: .03em; } }
