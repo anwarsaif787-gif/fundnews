@@ -86,11 +86,23 @@ def fetch_article_text(url, timeout=6, limit=2500):
             page = r.read(600_000).decode('utf-8', errors='ignore')
     except Exception:
         return ''
+    extra = []
+    # Page descriptions (what the publisher itself shows in search results) help when the body is paywalled
+    for m in re.findall(r'(?is)<meta[^>]+(?:property|name)=["\'](?:og:description|twitter:description|description)["\'][^>]*>', page):
+        c = re.search(r'(?is)content=["\'](.*?)["\']\s*/?>', m)
+        if c:
+            d = ' '.join(htmllib.unescape(c.group(1)).split())
+            if len(d) >= 60 and d not in extra:
+                extra.append(d)
+    for body in re.findall(r'(?is)"articleBody"\s*:\s*"(.*?)(?<!\\)"', page)[:1]:
+        body = ' '.join(htmllib.unescape(body.replace('\\n', ' ').replace('\\"', '"')).split())
+        if len(body) >= 200:
+            extra.append(body)
     page = re.sub(r'(?is)<(script|style|nav|footer|aside|header)\b.*?</\1>', ' ', page)
-    parts = []
+    parts = list(extra)
     for raw in re.findall(r'(?is)<p\b[^>]*>(.*?)</p>', page):
         text = ' '.join(htmllib.unescape(re.sub(r'<[^>]+>', ' ', raw)).split())
-        if len(text) >= 80 and not re.search(r'(?i)cookie|subscribe|sign in|newsletter|all rights reserved', text):
+        if len(text) >= 50 and not re.search(r'(?i)cookie|subscribe|sign in|newsletter|all rights reserved', text):
             parts.append(text)
     return ' '.join(parts)[:limit]
 

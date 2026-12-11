@@ -2,12 +2,15 @@ import time
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand
+from django.db.models.functions import Length
 from django.utils import timezone
 
 from news import ai
 from news.models import Story
 from news.services import is_relevant
 from news.views import ai_material
+
+_retried = {}
 
 
 class Command(BaseCommand):
@@ -44,6 +47,29 @@ class Command(BaseCommand):
                 self.stdout.write(f"AI error: {e}")
                 break
             if text:
+                s.overview = text
+                s.save(update_fields=['overview'])
+                done += 1
+            time.sleep(2.0)
+        # Then try again for stories whose overview is still short, now that more text may be readable.
+        # A longer result replaces it; otherwise the old one stays. Each story is retried once a day.
+        short = Story.objects.annotate(n=Length('overview')).filter(
+            published__gte=since, n__gt=0, n__lt=230).order_by('-published')
+        for s in short.select_related('category', 'market').prefetch_related('firms')[:60]:
+            if tried >= limit + 20:
+                break
+            if time.time() - _retried.get(s.pk, 0) < 86400 or not is_relevant(s):
+                continue
+            _retried[s.pk] = time.time()
+            excerpts = ai_material(s)
+            if not excerpts:
+                continue
+            tried += 1
+            try:
+                text = ai.make_overview(s.title, excerpts, labels=ai.story_labels(s))
+            except Exception:
+                break
+            if text and len(text) > len(s.overview) + 40:
                 s.overview = text
                 s.save(update_fields=['overview'])
                 done += 1

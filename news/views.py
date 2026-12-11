@@ -188,10 +188,15 @@ def ai_material(story, timeout=6):
     """What the AI may use: the article's opening paragraphs if readable, plus publisher excerpts."""
     arts = sorted(story.articles.all(), key=lambda a: a.published)
     excerpts = [e for e in (clean_summary(a.summary, a.title) for a in arts) if e][:2]
+    texts = []
     for a in arts[:6]:
         text = fetch_article_text(a.link, timeout)
-        if len(text) >= 300:
-            return [text] + excerpts
+        if len(text) >= 120:
+            texts.append(text[:1800])
+        if sum(len(t) for t in texts) >= 1800 or len(texts) >= 2:
+            break
+    if texts and sum(len(t) for t in texts) >= 250:
+        return texts + excerpts
     return excerpts
 
 

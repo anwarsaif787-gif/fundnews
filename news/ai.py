@@ -10,6 +10,7 @@ import urllib.request
 
 API_URL = 'https://api.groq.com/openai/v1/chat/completions'
 DEFAULT_MODEL = 'openai/gpt-oss-20b'
+FALLBACK_MODEL = 'llama-3.1-8b-instant'  # has its own free limit, used when the main one is full
 
 SYSTEM = (
     "You write one short overview for a private-markets news website. "
@@ -38,7 +39,7 @@ def enabled():
     return bool(os.environ.get('GROQ_API_KEY', '').strip())
 
 
-def make_overview(headline, excerpts, timeout=20, labels=''):
+def make_overview(headline, excerpts, timeout=20, labels='', model=None):
     """Return an overview string, '' if the model says to skip. Raises RateLimited on HTTP 429."""
     key = os.environ.get('GROQ_API_KEY', '').strip()
     if not key:
@@ -47,7 +48,8 @@ def make_overview(headline, excerpts, timeout=20, labels=''):
     if labels:
         material += f"\nLabels: {labels}"
     system = SYSTEM if excerpts else SYSTEM_HEADLINE
-    model = os.environ.get('GROQ_MODEL', DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    main = os.environ.get('GROQ_MODEL', DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    model = model or main
     payload = {
         'model': model,
         'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': material}],
@@ -65,6 +67,8 @@ def make_overview(headline, excerpts, timeout=20, labels=''):
             data = json.load(r)
     except urllib.error.HTTPError as e:
         if e.code == 429:
+            if model == main and main != FALLBACK_MODEL:
+                return make_overview(headline, excerpts, timeout, labels, model=FALLBACK_MODEL)
             raise RateLimited()
         raise
     choice = data['choices'][0]
