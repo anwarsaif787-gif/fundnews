@@ -28,7 +28,7 @@ from .models import Article, Category, Event, Firm, Market, Source, Story, Subsc
 from .summaries import fetch_article_text, fetch_description, probe
 from . import ai
 from .services import (FIRST_CLOSE_RE, MAX_CLOSE_USD, ROUND_RE, is_final_close, close_fund_name, close_manager,
-                       format_usd, is_fund_close, is_relevant, keyword_match, tidy, tokens, GENERIC)
+                       format_usd, is_fund_close, is_relevant, keyword_match, load_context, process_article, tidy, tokens, GENERIC)
 
 
 # ---------- helpers ----------
@@ -255,7 +255,15 @@ def _prepare_story(story_id, article_ids, want_ai):
 def story_page(request, pk):
     article = get_object_or_404(Article.objects.select_related('story'), pk=pk)
     if not article.story_id:
-        return redirect(article.link)
+        # The story was cleaned up or regrouped after this page was cached. Group the article again
+        # so the summary page still opens; go to the publisher only if that is not possible.
+        try:
+            process_article(article, load_context())
+            article.refresh_from_db()
+        except Exception:
+            pass
+        if not article.story_id:
+            return redirect(article.link)
     story = decorate([story_qs().get(pk=article.story_id)])[0]
     arts = sorted(story.articles.all(), key=lambda a: a.published)
     # Missing summaries are fetched in the background, so opening a story never waits on
