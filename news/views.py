@@ -27,7 +27,7 @@ from django.views.decorators.http import require_POST
 from .models import Article, Category, Event, Firm, Market, Source, Story, Subscriber
 from .summaries import fetch_article_text, fetch_description, probe
 from . import ai
-from .services import (FINAL_CLOSE_RE, FIRST_CLOSE_RE, ROUND_RE, close_fund_name, close_manager,
+from .services import (FIRST_CLOSE_RE, MAX_CLOSE_USD, ROUND_RE, is_final_close, close_fund_name, close_manager,
                        format_usd, is_fund_close, is_relevant, keyword_match, tidy)
 
 
@@ -350,9 +350,8 @@ def score(story, now):
 def top_closes(limit=3):
     """The largest final fund closes of the past 30 days, for the home page box."""
     since = timezone.now() - timedelta(days=30)
-    qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising', amount_usd__isnull=False)
-    rows = [s for s in qs if is_fund_close(s.title) and FINAL_CLOSE_RE.search(s.title)
-            and not FIRST_CLOSE_RE.search(s.title)]
+    qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising', amount_usd__isnull=False, amount_usd__lte=MAX_CLOSE_USD)
+    rows = [s for s in qs if is_fund_close(s.title) and is_final_close(s.title)]
     rows.sort(key=lambda s: s.amount_usd, reverse=True)
     return [{'name': close_fund_name(s.title) or close_manager(s) or tidy(s.title, '')[0][:40],
              'amount': format_usd(s.amount_usd), 'url': s.url if hasattr(s, 'url') else '/closes/'}
@@ -520,9 +519,8 @@ def closes_chart():
     """Capital closed by market for 7, 30 and 90 days, with the biggest closes in each bar."""
     now = timezone.now()
     qs = story_qs().filter(published__gte=now - timedelta(days=90), category__name__iexact='Fundraising',
-                           amount_usd__isnull=False)
-    rows = [s for s in qs if is_fund_close(s.title) and FINAL_CLOSE_RE.search(s.title)
-            and not FIRST_CLOSE_RE.search(s.title)]
+                           amount_usd__isnull=False, amount_usd__lte=MAX_CLOSE_USD)
+    rows = [s for s in qs if is_fund_close(s.title) and is_final_close(s.title)]
     decorate(rows)
     out = {}
     for days in (7, 30, 90):
@@ -542,6 +540,7 @@ def closes_chart():
             })
         bars.sort(key=lambda b: b['total'], reverse=True)
         top = bars[0]['total'] if bars else 1
+        bars.sort(key=lambda b: b['market'] == 'Other')  # "Other" always last (the sort keeps size order)
         for b in bars:
             b['pct'] = max(round(b['total'] / top * 100), 2)
             b['total_text'] = format_usd(b['total'])
@@ -566,12 +565,12 @@ def closes(request):
     market_slug = request.GET.get('market', '')
 
     qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising',
-                           amount_usd__isnull=False)
+                           amount_usd__isnull=False, amount_usd__lte=MAX_CLOSE_USD)
     if market_slug:
         qs = qs.filter(market__slug=market_slug)
     rows = [s for s in qs if is_fund_close(s.title)]
     if stage == 'final':
-        rows = [s for s in rows if FINAL_CLOSE_RE.search(s.title) and not FIRST_CLOSE_RE.search(s.title)]
+        rows = [s for s in rows if is_final_close(s.title)]
     decorate(rows)
     rows.sort(key=lambda s: s.amount_usd, reverse=True)
     total = sum(s.amount_usd for s in rows)

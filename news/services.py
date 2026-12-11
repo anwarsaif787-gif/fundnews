@@ -419,8 +419,19 @@ def process_article(article, ctx=None):
 FIRST_CLOSE_RE = re.compile(
     r'\b(first|interim|initial|second|third|partial)\s+close\b|\bhalfway\b|\btargets?\b|\blaunch(?:es|ed)?\b|\bseeks?\b|\beyes?\b',
     re.I)
-FINAL_CLOSE_RE = re.compile(
-    r'\b(final close|clos(?:e|es|ed|ing)|hard[- ]cap|wraps?|completes?|raises?|raised|secures?|secured|lands)\b', re.I)
+FINAL_CLOSE_RE = re.compile(r'\b(final close|clos(?:e|es|ed|ing)|hard[- ]cap|wraps?|completes?)\b', re.I)
+# "Raises / secures" also counts, but only when the headline names a fund. Otherwise a company
+# raising money (not a fund closing) would be counted.
+RAISE_RE = re.compile(r'\b(raises?|raised|secures?|secured|lands)\b', re.I)
+FUND_WORD_RE = re.compile(r'\b(funds?|fonds|fund [ivx]+)\b', re.I)
+MAX_CLOSE_USD = 5e10  # no single fund closes above $50bn, so larger amounts are misread
+
+
+def is_final_close(title):
+    """A fund that has really closed (not a first/interim close, a target or a launch)."""
+    if FIRST_CLOSE_RE.search(title):
+        return False
+    return bool(FINAL_CLOSE_RE.search(title) or (RAISE_RE.search(title) and FUND_WORD_RE.search(title)))
 
 _VERBS = ('closes close closed closing raises raise raised secures secured hits lands completes announces launches '
           'reaches holds wraps tops exceeds surpasses sets nears collects gathers garners gets nets bags '
