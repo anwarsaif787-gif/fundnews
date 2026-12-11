@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from news import views
+from news import views, api
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -25,6 +25,10 @@ urlpatterns = [
     path('test-feeds/', views.test_feeds, name='test_feeds'),
     path('test-email/', views.test_email, name='test_email'),
     path('feed.xml', views.LatestStories(), name='feed'),
+    path('mcp', api.mcp, name='mcp'),
+    path('search/news.json', api.search_news_json, name='search_news'),
+    path('openapi.json', api.openapi, name='openapi'),
+    path('ai/', views.ai_page, name='ai_page'),
     path('robots.txt', views.robots, name='robots'),
     path('sitemap.xml', views.sitemap, name='sitemap'),
 ]

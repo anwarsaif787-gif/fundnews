@@ -1,0 +1,34 @@
+{% extends "news/base.html" %}
+
+{% block content %}
+<div class="page prose">
+  <p>A free, read-only MCP server and search API: the last 14 days of private-markets news, fund closes and story summaries from Private Markets Monitor.</p>
+
+  <h2>What it is</h2>
+  <p>An AI assistant can look up the same stories this site shows and link back to them. It has 4 tools. It is public and read-only: no account, no key, nothing written. The address is <strong>https://privatemarketsmonitor.com/mcp</strong> (Streamable HTTP).</p>
+
+  <h2>Add it</h2>
+  <p><strong>Claude.</strong> Open Settings, then Connectors, and add a custom connector with the URL https://privatemarketsmonitor.com/mcp. No sign-in. In Claude Code: <code>claude mcp add --transport http privatemarkets https://privatemarketsmonitor.com/mcp</code></p>
+  <p><strong>ChatGPT.</strong> Where your plan allows custom connectors, open Settings, then Apps and connectors, and create a connector with the same URL and no authentication.</p>
+  <p><strong>Cursor and other clients.</strong> Add it to mcp.json: <code>{ "mcpServers": { "privatemarkets": { "url": "https://privatemarketsmonitor.com/mcp" } } }</code></p>
+
+  <h2>Tools</h2>
+  <p><strong>search_stories</strong> – search the last 14 days of news by words, section or asset class.</p>
+  <p><strong>fund_closes</strong> – first, interim and final fund closes, newest first, with size filters.</p>
+  <p><strong>get_story</strong> – one story: headline, summary, firms, size, original report and other outlets covering it.</p>
+  <p><strong>this_week</strong> – counts and the newest stories of the last 7 days.</p>
+
+  <h2>Try asking</h2>
+  <p>“Which private equity funds held a final close this week? Use Private Markets Monitor and cite the pages.”</p>
+  <p>“What private credit news was reported in the last few days?”</p>
+
+  <h2>Search API</h2>
+  <p>Without MCP, a keyword search returns plain JSON over GET, no key: <a href="/search/news.json?q=final+close">/search/news.json?q=final+close</a> (filters: section, asset_class, days, limit). It is described in <a href="/openapi.json">/openapi.json</a>.</p>
+
+  <h2>Credit</h2>
+  <p>Free to use. Please credit Private Markets Monitor and link the story page. We never re-host a publisher's article: each row links to the original report.</p>
+
+  <h2>Limits</h2>
+  <p>Read-only. Up to 50 rows per answer. Stories are kept for 14 days. An empty answer means we have not reported it.</p>
+</div>
+{% endblock %}

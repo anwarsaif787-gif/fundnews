@@ -947,3 +947,7 @@ def test_feeds(request):
     ok = sum(1 for l in lines if l.startswith('OK'))
     head = f"{ok} of {len(lines)} feeds work. Broken ones can be removed in /admin under Sources.\n"
     return HttpResponse(head + "\n".join(sorted(lines)), content_type='text/plain; charset=utf-8')
+
+
+def ai_page(request):
+    return render(request, 'news/ai.html', base_ctx(request, section='ai', heading='For AI assistants: MCP and search API'))
