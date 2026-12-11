@@ -290,13 +290,23 @@ def _story_response(request, story_id):
     now_t = time.time()
     todo = [a.pk for a in arts[:3]
             if not clean_summary(a.summary, a.title) and now_t - _summary_tried.get(a.pk, 0) >= 6 * 3600]
-    want_ai = bool(not story.overview and ai.enabled() and now_t - _ai_tried.get(story.pk, 0) > 3600)
-    if (todo or want_ai) and _page_lock.acquire(blocking=False):
+    want_ai = bool(not story.overview and ai.enabled() and now_t - _ai_tried.get(story.pk, 0) > 600)
+    if want_ai and now_t - _ai_tried.get(story.pk, 0) > 600:
+        # Write the summary right now, so the person sees the full text on the first visit.
+        _ai_tried[story.pk] = now_t
+        try:
+            text = ai.make_overview(story.title, ai_material(story, timeout=5), timeout=15,
+                                    labels=ai.story_labels(story))
+            if text:
+                Story.objects.filter(pk=story.pk).update(overview=text)
+                story.overview = text
+                want_ai = False
+        except Exception:
+            pass
+    if todo and _page_lock.acquire(blocking=False):
         for pk in todo:
             _summary_tried[pk] = now_t
-        if want_ai:
-            _ai_tried[story.pk] = now_t
-        threading.Thread(target=_prepare_story, args=(story.pk, todo, want_ai), daemon=True).start()
+        threading.Thread(target=_prepare_story, args=(story.pk, todo, False), daemon=True).start()
     notes = []
     for a in arts:
         title, pub = tidy(a.title, a.source.name)
