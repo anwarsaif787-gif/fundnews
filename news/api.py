@@ -52,7 +52,8 @@ def search_stories(q='', section='', asset_class='', days=30, limit=20):
         qs = qs.filter(category__name__iexact=section)
     if asset_class:
         qs = qs.filter(market__name__iexact=asset_class)
-    return [_row(s) for s in qs.distinct().order_by('-published')[:limit]]
+    return [_row(s) for s in qs.distinct().order_by('-published')[:limit * 2]
+            if len(s.title.strip(' -–—|').split()) >= 3][:limit]
 
 
 def fund_closes(asset_class='', days=30, min_usd_million=0, final_only=False, limit=20):
