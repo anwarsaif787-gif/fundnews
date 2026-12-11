@@ -6,6 +6,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.home, name='home'),
     path('story/<int:pk>/', views.story_page, name='story'),
+    path('s/<int:pk>/', views.story_by_id, name='story_by_id'),
     path('category/<str:category>/', views.category_page, name='category'),
     path('markets/<slug:slug>/', views.market_page, name='market'),
     path('firms/', views.firm_list, name='firms'),

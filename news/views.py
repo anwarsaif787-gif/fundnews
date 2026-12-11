@@ -164,7 +164,7 @@ def decorate(stories):
         s.title_html = bold_names(s)
         s.title_html = lead_title_html(s)
         pks = [a.pk for a in s.articles.all()]
-        s.url = f"/story/{min(pks)}/" if pks else '/'
+        s.url = f"/story/{min(pks)}/" if pks else f"/s/{s.pk}/"
     return stories
 
 
@@ -269,7 +269,16 @@ def story_page(request, pk):
                                       category=article.category, published=article.published)
             article.story = st
             article.save(update_fields=['story'])
-    story = decorate([story_qs().get(pk=article.story_id)])[0]
+    return _story_response(request, article.story_id)
+
+
+def story_by_id(request, pk):
+    get_object_or_404(Story, pk=pk)
+    return _story_response(request, pk)
+
+
+def _story_response(request, story_id):
+    story = decorate([story_qs().get(pk=story_id)])[0]
     arts = sorted(story.articles.all(), key=lambda a: a.published)
     # Missing summaries are fetched in the background, so opening a story never waits on
     # publisher websites or the AI. They appear the next time the story is opened.
