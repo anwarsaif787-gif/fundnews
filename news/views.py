@@ -38,7 +38,7 @@ def story_qs():
             .prefetch_related('articles__source', 'firms'))
 
 
-CACHE_SECONDS = 300
+CACHE_SECONDS = 1800  # 30 minutes: pages are rebuilt from the database only twice an hour
 
 
 def cached(key, build):
@@ -699,6 +699,7 @@ class LatestStories(Feed):
 
 _refresh_lock = threading.Lock()
 _last_refresh = 0.0
+_last_summaries = 0.0
 MIN_GAP = 25 * 60  # seconds between real fetches; the ping itself keeps the site awake
 
 
@@ -726,8 +727,10 @@ def refresh(request, token):
         return HttpResponseForbidden('Wrong token')
     global _last_refresh
     if time.time() - _last_refresh < MIN_GAP:
-        # No new fetch yet, but keep writing the summaries that are still missing.
-        if _refresh_lock.acquire(blocking=False):
+        # No new fetch yet, but keep writing the summaries that are still missing (at most every 20 minutes).
+        global _last_summaries
+        if time.time() - _last_summaries >= 20 * 60 and _refresh_lock.acquire(blocking=False):
+            _last_summaries = time.time()
             threading.Thread(target=_run_summaries_only, daemon=True).start()
         return HttpResponse('Fetched recently; writing summaries', status=200)
     if not _refresh_lock.acquire(blocking=False):
