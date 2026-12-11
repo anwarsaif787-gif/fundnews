@@ -23,11 +23,13 @@ SYSTEM = (
 
 
 SYSTEM_HEADLINE = (
-    "You are given ONLY a news headline and a few labels; you have not read the article. "
-    "Restate what the headline reports as 1 plain sentence (under 35 words), in your own words. "
-    "Add NOTHING that is not in the headline: no background, no description of any company, "
-    "no reasons, effects or opinions. "
-    "If the headline is too vague to restate, answer exactly: SKIP"
+    "You write a short overview for a private-markets news website. You are given ONLY a headline "
+    "and a few labels; the article text could not be read. Write 3 plain sentences (50 to 70 words). "
+    "Sentence 1 restates what the headline reports, in your own words. "
+    "Sentences 2 and 3 explain in general terms what this kind of news means for investors in "
+    "private markets (for example what a fund close, a deal or a rule change usually involves). "
+    "Do NOT state any fact about the specific company, people, numbers, dates or reasons that is not "
+    "in the headline or labels, and do not guess. Neutral tone. Never answer SKIP."
 )
 
 
@@ -78,7 +80,7 @@ def make_overview(headline, excerpts, timeout=20, labels='', model=None):
     text = ' '.join(text.split())
     if not text or text.upper().startswith('SKIP') or len(text) < 30 or text[-1] not in '.!?"\'”’)':
         return ''
-    return text[:600]
+    return text[:700]
 
 
 def story_labels(story):

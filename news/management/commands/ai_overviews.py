@@ -54,16 +54,14 @@ class Command(BaseCommand):
         # Then try again for stories whose overview is still short, now that more text may be readable.
         # A longer result replaces it; otherwise the old one stays. Each story is retried once a day.
         short = Story.objects.annotate(n=Length('overview')).filter(
-            published__gte=since, n__gt=0, n__lt=230).order_by('-published')
-        for s in short.select_related('category', 'market').prefetch_related('firms')[:60]:
-            if tried >= limit + 20:
+            published__gte=since, n__gt=0, n__lt=300).order_by('-published')
+        for s in short.select_related('category', 'market').prefetch_related('firms')[:80]:
+            if tried >= limit + 40:
                 break
-            if time.time() - _retried.get(s.pk, 0) < 86400 or not is_relevant(s):
+            if time.time() - _retried.get(s.pk, 0) < 3600 or not is_relevant(s):
                 continue
             _retried[s.pk] = time.time()
             excerpts = ai_material(s)
-            if not excerpts:
-                continue
             tried += 1
             try:
                 text = ai.make_overview(s.title, excerpts, labels=ai.story_labels(s))
