@@ -164,7 +164,7 @@ def decorate(stories):
         s.title_html = bold_names(s)
         s.title_html = lead_title_html(s)
         pks = [a.pk for a in s.articles.all()]
-        s.url = f"/story/{min(pks)}/" if pks else s.link
+        s.url = f"/story/{min(pks)}/" if pks else '/'
     return stories
 
 
@@ -263,7 +263,12 @@ def story_page(request, pk):
         except Exception:
             pass
         if not article.story_id:
-            return redirect(article.link)
+            # Last resort: make a story for this one article, so the page always opens here.
+            title, publisher = tidy(article.title, article.source.name)
+            st = Story.objects.create(title=title[:300], link=article.link, publisher=publisher[:100],
+                                      category=article.category, published=article.published)
+            article.story = st
+            article.save(update_fields=['story'])
     story = decorate([story_qs().get(pk=article.story_id)])[0]
     arts = sorted(story.articles.all(), key=lambda a: a.published)
     # Missing summaries are fetched in the background, so opening a story never waits on
