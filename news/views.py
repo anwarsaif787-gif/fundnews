@@ -299,7 +299,7 @@ def story_page(request, pk):
     if len(notes) < 2:
         try:
             from .services import find_story, story_index
-            index = [x for x in story_index({}) if x['id'] != story.pk]
+            index = [x for x in cached('story_index', lambda: story_index({})) if x['id'] != story.pk]
             twin = find_story(story.title, story.published, {f.pk for f in story.firms.all()},
                               story.amount_usd, index)
             if twin:
