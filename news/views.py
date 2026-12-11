@@ -28,7 +28,7 @@ from .models import Article, Category, Event, Firm, Market, Source, Story, Subsc
 from .summaries import fetch_article_text, fetch_description, probe
 from . import ai
 from .services import (FIRST_CLOSE_RE, MAX_CLOSE_USD, ROUND_RE, is_final_close, close_fund_name, close_manager,
-                       format_usd, is_fund_close, is_relevant, keyword_match, tidy)
+                       format_usd, is_fund_close, is_relevant, keyword_match, tidy, tokens, GENERIC)
 
 
 # ---------- helpers ----------
@@ -351,15 +351,51 @@ def top_closes(limit=3):
     """The largest final fund closes of the past 30 days, for the home page box."""
     since = timezone.now() - timedelta(days=30)
     qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising', amount_usd__isnull=False, amount_usd__lte=MAX_CLOSE_USD)
-    rows = [s for s in qs if is_fund_close(s.title) and is_final_close(s.title)]
+    rows = dedupe_closes([s for s in qs if is_fund_close(s.title) and is_final_close(s.title)])
     rows.sort(key=lambda s: s.amount_usd, reverse=True)
     return [{'name': close_fund_name(s.title) or close_manager(s) or tidy(s.title, '')[0][:40],
              'amount': format_usd(s.amount_usd), 'url': s.url if hasattr(s, 'url') else '/closes/'}
             for s in rows[:limit]]
 
 
+def is_same_event(a, b):
+    """True when two stories report the same event (headlines worded differently)."""
+    if a.amount_usd and b.amount_usd and abs(a.amount_usd - b.amount_usd) <= 0.02 * max(a.amount_usd, b.amount_usd):
+        fa = {f.id for f in a.firms.all()}
+        if fa and fa == {f.id for f in b.firms.all()} and abs((a.published - b.published).days) <= 10:
+            return True
+    ta, tb = tokens(a.title) - GENERIC, tokens(b.title) - GENERIC
+    common = ta & tb
+    return len(common) >= 3 and len(common) / len(ta | tb) >= 0.6
+
+
+def dedupe(stories):
+    """Each event once. Of two stories about the same event the one with more publishers is kept."""
+    kept = []
+    for s in stories:
+        for i, k in enumerate(kept):
+            if is_same_event(s, k):
+                if s.article_count > k.article_count:
+                    kept[i] = s
+                break
+        else:
+            kept.append(s)
+    return kept
+
+
+def dedupe_closes(rows):
+    """Each fund close once: same manager, fund and size is one close, however often it was reported."""
+    best = {}
+    for s in rows:
+        key = ((close_manager(s) or s.publisher).lower(), (close_fund_name(s.title) or '').lower(),
+               round(s.amount_usd / 1e6))
+        if key not in best or s.article_count > best[key].article_count:
+            best[key] = s
+    return dedupe(list(best.values()))
+
+
 def recent_stories():
-    return decorate([s for s in story_qs()[:300] if is_relevant(s)][:200])
+    return dedupe(decorate([s for s in story_qs()[:300] if is_relevant(s)][:200]))
 
 
 PER_SECTION = 5
@@ -384,7 +420,17 @@ def build_sections(recent):
             if s.id not in used and keyword_match(s.title.lower(), c.keywords):
                 stories.append(s)
                 used.add(s.id)
-    return [{'name': c.name, 'stories': picked[c.id]} for c in cats if picked[c.id]]
+    shown = []
+    out = []
+    for c in cats:  # an event already shown in one section is not repeated in another
+        keep = []
+        for s in picked[c.id]:
+            if not any(is_same_event(s, k) for k in shown):
+                keep.append(s)
+                shown.append(s)
+        if keep:
+            out.append({'name': c.name, 'stories': keep})
+    return out
 
 
 TOP_WINDOWS = (1, 2, 3, 6, 12, 24, 48)  # hours, tried from the newest window outwards
@@ -520,7 +566,7 @@ def closes_chart():
     now = timezone.now()
     qs = story_qs().filter(published__gte=now - timedelta(days=90), category__name__iexact='Fundraising',
                            amount_usd__isnull=False, amount_usd__lte=MAX_CLOSE_USD)
-    rows = [s for s in qs if is_fund_close(s.title) and is_final_close(s.title)]
+    rows = dedupe_closes([s for s in qs if is_fund_close(s.title) and is_final_close(s.title)])
     decorate(rows)
     out = {}
     for days in (7, 30, 90):
@@ -571,6 +617,7 @@ def closes(request):
     rows = [s for s in qs if is_fund_close(s.title)]
     if stage == 'final':
         rows = [s for s in rows if is_final_close(s.title)]
+    rows = dedupe_closes(rows)
     decorate(rows)
     rows.sort(key=lambda s: s.amount_usd, reverse=True)
     total = sum(s.amount_usd for s in rows)
