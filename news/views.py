@@ -540,7 +540,7 @@ def closes_chart():
             })
         bars.sort(key=lambda b: b['total'], reverse=True)
         top = bars[0]['total'] if bars else 1
-        bars.sort(key=lambda b: b['market'] == 'Other')  # "Other" always last (the sort keeps size order)
+        bars.sort(key=lambda b: MARKET_ORDER.index(b['market']) if b['market'] in MARKET_ORDER else len(MARKET_ORDER))  # same order as the Market list; "Other" last
         for b in bars:
             b['pct'] = max(round(b['total'] / top * 100), 2)
             b['total_text'] = format_usd(b['total'])
