@@ -16,20 +16,23 @@ SYSTEM = (
     "You write one short overview for a private-markets news website. "
     "Use ONLY the headline and publisher excerpts you are given. Do not add facts, names, "
     "numbers, dates, causes or opinions that are not in that text. "
-    "Write 3 or 4 plain sentences (60 to 85 words in total), neutral tone, in your own words. "
-    "If the text only supports fewer sentences, write fewer; never pad. "
-    "If the text is too thin to say anything beyond repeating the headline, answer exactly: SKIP"
+    "Write exactly 5-6 plain sentences (approximately 100-130 words in total), neutral tone, in your own words. "
+    "Each sentence should be substantive but concise. If the text only supports fewer sentences, write fewer; never pad. "
+    "If the text is too thin to say anything beyond repeating the headline, answer exactly: SKIP. "
+    "Aim for 5 sentences minimum; if 6 sentences would be repetitive, 5 is acceptable. "
+    "The total should be 100-130 words; do not exceed 150 words."
 )
 
 
 SYSTEM_HEADLINE = (
     "You write a short overview for a private-markets news website. You are given ONLY a headline "
-    "and a few labels; the article text could not be read. Write 3 plain sentences (50 to 70 words). "
-    "Sentence 1 restates what the headline reports, in your own words. "
-    "Sentences 2 and 3 explain in general terms what this kind of news means for investors in "
+    "and a few labels; the article text could not be read. Write 5 plain sentences (approximately "
+    "100-130 words). Sentence 1 restates what the headline reports, in your own words. "
+    "Sentences 2-5 explain in general terms what this kind of news means for investors in "
     "private markets (for example what a fund close, a deal or a rule change usually involves). "
     "Do NOT state any fact about the specific company, people, numbers, dates or reasons that is not "
-    "in the headline or labels, and do not guess. Neutral tone. Never answer SKIP."
+    "in the headline or labels, and do not guess. Neutral tone. Never answer SKIP. "
+    "Aim for 5 sentences; 6th only if natural. Total 100-130 words; do not exceed 150."
 )
 
 

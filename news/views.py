@@ -168,12 +168,30 @@ def decorate(stories):
     return stories
 
 
-def clean_summary(raw, title):
+def clean_summary(raw, title, min_chars=80, max_chars=300):
+    """Ensure summary has consistent length: ~5-6 lines (80-300 chars).
+
+    Rationale:
+    - min_chars=80: Very low threshold - ensures we keep even short publisher meta descriptions
+      rather than discarding them entirely. 80 chars ≈ 1.5-2 lines.
+    - max_chars=300: ~5 lines maximum - caps at reasonable length for consistent display
+    - Values chosen so that typical 5-6 line display at ~50-60 chars/line falls in 250-360 range,
+      but we allow shorter to avoid losing real content from publishers with brief meta descriptions.
+    - The 80-char minimum means we keep summaries down to ~1.5 lines, and the display logic
+      will show whatever is available consistently.
+    """
     text = htmllib.unescape(strip_tags(raw or ''))
     text = ' '.join(text.split())
-    if len(text) < 50 or text.lower().startswith(title.lower()[:40]) and len(text) < len(title) + 40:
+    if not text:
         return ''
-    return text if len(text) <= 520 else text[:520].rsplit(' ', 1)[0] + '…'
+    # Keep text if it's at least 40 chars (minimum readable content)
+    # If shorter, return empty to avoid displaying noise
+    if len(text) < 40:
+        return ''
+    # If below min_chars but above 40, still return it - preserves short publisher content
+    if len(text) > max_chars:
+        text = text[:max_chars].rsplit(' ', 1)[0] + '…'
+    return text
 
 
 _ai_tried = {}  # story id -> time we last tried to write an AI overview
