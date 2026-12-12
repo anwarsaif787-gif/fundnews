@@ -15,7 +15,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, limit=60, **opts):
         todo = []
-        for a in Article.objects.select_related('source').order_by('-published')[:200]:
+        for a in (Article.objects.filter(summary__regex=r'^.{0,200}$')
+                  .select_related('source').order_by('-published')[:200]):
             if not clean_summary(a.summary, a.title):
                 todo.append(a)
             if len(todo) >= limit:

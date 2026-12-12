@@ -31,7 +31,7 @@ class Command(BaseCommand):
         done = tried = 0
         qs = Story.objects.filter(published__gte=since, overview='').order_by('-published')
         # Articles are read only for the few stories that really get an overview, not for all 300.
-        for s in qs.select_related('category', 'market').prefetch_related('firms')[:300]:
+        for s in qs.select_related('category', 'market').prefetch_related('firms')[:120]:
             if tried >= limit:
                 break
             if not is_relevant(s):
