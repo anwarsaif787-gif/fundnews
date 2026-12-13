@@ -429,7 +429,9 @@ def dedupe(stories):
     kept = []
     for s in stories:
         for i, k in enumerate(kept):
-            if is_same_event(s, k):
+            # Same headline word for word is always the same news, whatever the publisher
+            same = re.sub(r'\W+', ' ', s.title).strip().lower() == re.sub(r'\W+', ' ', k.title).strip().lower()
+            if same or is_same_event(s, k):
                 if s.article_count > k.article_count:
                     kept[i] = s
                 break
