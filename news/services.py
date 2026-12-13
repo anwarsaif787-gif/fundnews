@@ -381,6 +381,8 @@ def process_article(article, ctx=None):
     if category is None:
         category = next((c for c in ctx['categories'] if keyword_match(text, c.keywords)), None)
     market = next((m for m in ctx['markets'] if keyword_match(text, m.keywords)), None)
+    if market is None and is_fund_close(title):
+        market = infer_market(title, ctx['markets'])
     firms = [f for f, pats in ctx['firms'] if any(p.search(title) for p in pats)]
     amount = parse_amount(title)
     firm_ids = {f.id for f in firms}
@@ -455,6 +457,30 @@ _MANAGER_RE = re.compile(
 _FUND_RE = re.compile(
     r"(?:\b[A-Za-z][\w&'’\-]*\s+){0,4}\b(?:fund|strategy|vehicle|partners|program|programme)\b"
     r"(?:\s+(?:[IVXL]{1,5}\b|\d{1,2}[A-Za-z]?\b|LP\b|L\.P\.))?", re.I)
+
+
+# When a headline has none of a market's keywords, read the market from the kind of fund or the firm.
+_PE_FIRMS = ('tjc|triton|permira|cinven|apax|advent|eqt|cvc|warburg pincus|thoma bravo|vista equity|clayton dubilier|'
+             'hellman|silver lake|bain capital|tpg|reverence|hg |investcorp|charlesbank|audax|bc partners|ik partners|'
+             'montagu|nordic capital|bridgepoint|partners group')
+MARKET_HINTS = [
+    ('Secondaries', r'secondar|continuation'),
+    ('Infrastructure', r'infra|renewable|energy transition|data cent|digital assets? fund'),
+    ('Real estate', r'real estate|property|hospitality|logistics|residential|reit|housing'),
+    ('Private credit', r'credit|debt|lending|mezzanine|loan'),
+    ('Venture capital', r'venture|\bvc\b|early[- ]stage|seed|bullhound|ai[- ]driven|tech(?:nology)? fund'),
+    ('Private equity', r'buyout|mid[- ]cap|mid[- ]market|small[- ]cap|flagship|private equity|\bpe\b|growth equity|control|' + _PE_FIRMS),
+]
+
+
+def infer_market(title, markets):
+    """The Market object that fits a headline by fund type or firm, or None. `markets` is a list of Market objects."""
+    t = title.lower()
+    by_name = {m.name: m for m in markets}
+    for name, pattern in MARKET_HINTS:
+        if name in by_name and re.search(pattern, t):
+            return by_name[name]
+    return None
 
 
 def close_manager(story):

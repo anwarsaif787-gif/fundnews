@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from news.models import Article, Category, Story
-from news.services import is_blocked_publisher, is_noise, load_context, process_article
+from news.services import infer_market, is_blocked_publisher, is_fund_close, is_noise, load_context, process_article
 
 
 class Command(BaseCommand):
@@ -45,6 +45,14 @@ class Command(BaseCommand):
             (Story.objects.filter(title__iregex=r'fund-?rais(e|es|ed|ing)')
              .exclude(category=fundraising).update(category=fundraising))
         ctx = load_context()
+        # Fund closes without a market (the headline names none): read it from the fund type or firm
+        since = timezone.now() - timedelta(days=100)
+        for st in Story.objects.filter(market__isnull=True, published__gte=since, category=fundraising) if fundraising else []:
+            if is_fund_close(st.title):
+                m = infer_market(st.title, ctx['markets'])
+                if m:
+                    st.market = m
+                    st.save(update_fields=['market'])
         n = 0
         for a in (Article.objects.filter(story__isnull=True)
                   .select_related('source').order_by('published')):
