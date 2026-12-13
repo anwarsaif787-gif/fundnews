@@ -220,7 +220,7 @@ def is_relevant(story):
 
 
 # Loans, bonds and similar deals are not funds closing
-NOT_FUND_RE = re.compile(r'\b(credit facility|facility|loan|financing|refinanc\w*|bonds?|notes offering|ipo)\b', re.I)
+NOT_FUND_RE = re.compile(r'\b(credit facility|facility|loan|financing|refinanc\w*|bonds?|notes offering|ipo|clos?|collateri[sz]ed loan obligations?)\b', re.I)
 
 
 def is_fund_close(title):
@@ -429,19 +429,23 @@ FINAL_CLOSE_RE = re.compile(r'\b(final close|clos(?:e|es|ed|ing)|hard[- ]cap|wra
 # raising money (not a fund closing) would be counted.
 RAISE_RE = re.compile(r'\b(raises?|raised|secures?|secured|lands)\b', re.I)
 FUND_WORD_RE = re.compile(r'\b(funds?|fonds|fund [ivx]+)\b', re.I)
+# A manager's running total for a whole strategy or platform is not one fund closing
+TOTAL_RE = re.compile(r'\b(platform|crosses|capital raised|in total|cumulative|since inception)\b', re.I)
+# Plans are not closes: "to raise $1bn", "will launch"
+FUTURE_RE = re.compile(r'\b(?:to|will|plans? to|set to|aims? to|looking to|expected to|in talks to|hopes? to)\s+(?:raise|close|secure|hit|reach|launch|start|build|back|open|seek)\b', re.I)
 MAX_CLOSE_USD = 5e10  # no single fund closes above $50bn, so larger amounts are misread
 
 
 def is_final_close(title):
     """A fund that has really closed (not a first/interim close, a target or a launch)."""
-    if FIRST_CLOSE_RE.search(title):
+    if FIRST_CLOSE_RE.search(title) or TOTAL_RE.search(title) or FUTURE_RE.search(title):
         return False
     return bool(FINAL_CLOSE_RE.search(title) or (RAISE_RE.search(title) and FUND_WORD_RE.search(title)))
 
 _VERBS = ('closes close closed closing raises raise raised secures secured hits lands completes announces launches '
           'reaches holds wraps tops exceeds surpasses sets nears collects gathers garners gets nets bags '
           'at with for to and its a an the new record largest biggest above after as of on in by from into over '
-          'sees seals scores nabs picks ups caps smashes million billion bn mn approximately about around over').split()
+          'boosts lifts grows increases expands swells adds upsizes hauls brings sees seals scores nabs picks ups caps smashes million billion bn mn approximately about around over').split()
 _VERB_SET = set(_VERBS)
 _MANAGER_RE = re.compile(
     r"^\s*(?:exclusive|update|breaking)[:\s-]*|\s+(?:" + '|'.join(

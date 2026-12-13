@@ -448,7 +448,29 @@ def dedupe_closes(rows):
                round(s.amount_usd / 1e6))
         if key not in best or s.article_count > best[key].article_count:
             best[key] = s
-    return dedupe(list(best.values()))
+    rows = sorted(best.values(), key=lambda x: x.amount_usd)
+    # The same manager reporting the same kind of fund within ten days is one close. One report may give
+    # the fund (e.g. $8.1bn) and another the whole strategy with leverage ($13.4bn): keep the lower one.
+    kept = []
+    for s in rows:
+        mgr = (close_manager(s) or s.publisher).lower()
+        kind = _kind_word(s.title)
+        for k in kept:
+            if (kind and kind == _kind_word(k.title) and (close_manager(k) or k.publisher).lower() == mgr
+                    and abs((s.published - k.published).days) <= 10):
+                break
+        else:
+            kept.append(s)
+    return dedupe(kept)
+
+
+def _kind_word(title):
+    """The strategy a close is about (infrastructure debt, secondaries ...), so two different funds of one manager stay apart."""
+    t = title.lower()
+    for word in ('infra', 'secondar', 'real estate', 'private credit', 'credit', 'venture', 'growth', 'buyout', 'energy', 'lending', 'debt'):
+        if word in t:
+            return word
+    return ''
 
 
 def recent_stories():
