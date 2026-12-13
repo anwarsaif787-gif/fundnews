@@ -626,3 +626,7 @@ body { background: #EBE3CE; }
   .search input { width: 170px; }
 }
 @media (max-width: 640px) { .brand { font-size: 1rem; letter-spacing: .03em; } }
+
+/* Fund name shown under the manager name */
+.rank .mgr .fundsub { display: block; margin-top: 2px; font-family: var(--sans, inherit); font-size: .82rem; font-weight: 400; color: #555; line-height: 1.3; }
+.rank td.mgr { min-width: 220px; }

@@ -82,15 +82,14 @@
       <div class="rank-scroll">
       <table class="rank">
         <thead>
-          <tr><th class="n">#</th><th>Manager</th><th class="c-fund">Fund</th><th class="num">Size</th>
+          <tr><th class="n">#</th><th>Manager and fund</th><th class="num">Size</th>
               <th class="c-market">Market</th><th>Reported</th><th class="c-source">Source</th></tr>
         </thead>
         <tbody>
           {% for r in table %}
           <tr>
             <td class="n">{{ forloop.counter }}</td>
-            <td class="mgr"><a href="{{ r.s.url }}">{{ r.manager }}</a></td>
-            <td class="c-fund fund">{{ r.fund }}</td>
+            <td class="mgr"><a href="{{ r.s.url }}">{{ r.manager }}</a>{% if r.fund %}<span class="fundsub">{{ r.fund }}</span>{% endif %}</td>
             <td class="num size">{{ r.s.amount_text }}</td>
             <td class="c-market">{{ r.s.market.name|default:"Other" }}</td>
             <td class="date">{{ r.s.published|date:"M j" }}</td>
