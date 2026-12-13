@@ -545,8 +545,15 @@ def home(request):
     now = timezone.now()
     recent = cached('recent', recent_stories)
     pool = top_pool(recent, now)
+    # The top story is from today's date (the site's local date). When a new day starts it changes
+    # to a story of that day; until the day has a story, the newest day's stories are used.
+    today = timezone.localdate(now)
+    today_pool = [s for s in recent if timezone.localtime(s.published).date() == today]
+    lead_pool = today_pool or pool
+    if len(today_pool) >= 6:
+        pool = today_pool
     # A story with a summary is preferred for the top spots.
-    ranked = sorted(pool, key=lambda s: score(s, now) + (0 if s.blurb_basic else 8), reverse=True)[:6]
+    ranked = sorted(lead_pool, key=lambda s: score(s, now) + (0 if s.blurb_basic else 8), reverse=True)[:6]
     lead = ranked[0] if ranked else None
     if lead:
         lead.title_html = lead_title_html(lead)
