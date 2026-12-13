@@ -585,7 +585,7 @@ def market_page(request, slug):
         [s for s in story_qs().filter(market=market)[:200] if is_relevant(s)][:80]))
     return render(request, 'news/home.html', base_ctx(
         request, mode='list', items=items, heading=market.name, current_market=market.slug,
-        sub=f"Fund news for {market.name.lower()}."))
+        sub=f"Private markets news for {market.name.lower()}."))
 
 
 # ---------- firms ----------
@@ -732,7 +732,7 @@ def _back(request):
 
 def about(request):
     return render(request, 'news/about.html', base_ctx(
-        request, section='about', heading='About Fund News',
+        request, section='about', heading='About Private Markets Monitor',
         source_count=Source.objects.count(), story_count=Story.objects.count(),
         firm_count=Firm.objects.count()))
 
@@ -783,7 +783,7 @@ def sitemap(request):
 
 
 class LatestStories(Feed):
-    title = "Fund News"
+    title = "Private Markets Monitor"
     link = "/"
     description = "Latest private markets and fund stories."
 
@@ -910,7 +910,7 @@ def test_email(request):
         info.append("Add ?to=your@email.com to the address to send a test email.")
         return HttpResponse("\n".join(info), content_type='text/plain')
     try:
-        send_mail('Fund News test email', 'If you can read this, sending works.', None, [to])
+        send_mail('Private Markets Monitor test email', 'If you can read this, sending works.', None, [to])
         info.append(f"\nRESULT: sent to {to}. Check the inbox and the spam folder.")
     except Exception as exc:
         info.append(f"\nRESULT: FAILED\n{type(exc).__name__}: {exc}")
