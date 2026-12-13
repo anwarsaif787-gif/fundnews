@@ -25,6 +25,16 @@
       <p class="story-text muted">{{ story.blurb }}</p>
     {% endif %}
 
+    <dl class="facts">
+      {% if story.firms.all %}
+      <div><dt>Firms</dt><dd>{% for f in story.firms.all %}<a href="/firms/{{ f.slug }}/">{{ f.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>
+      {% endif %}
+      {% if story.amount_text %}<div><dt>Deal value</dt><dd>{{ story.amount_text }}</dd></div>{% endif %}
+      {% if story.market %}<div><dt>Asset class</dt><dd><a href="/markets/{{ story.market.slug }}/">{{ story.market.name }}</a></dd></div>{% endif %}
+      {% if story.category %}<div><dt>Topic</dt><dd><a href="/category/{{ story.category.name }}/">{{ story.category.name }}</a></dd></div>{% endif %}
+      <div><dt>Reports</dt><dd>{{ notes|length }} publisher{{ notes|length|pluralize }}</dd></div>
+    </dl>
+
     <div class="story-actions">
       <a class="read read-lg" href="{{ story.link }}" target="_blank" rel="noopener">Read the full story at {{ story.publisher }}</a>
       <details class="sub-pop">
@@ -41,16 +51,6 @@
         </form>
       </details>
     </div>
-
-    <dl class="facts">
-      {% if story.firms.all %}
-      <div><dt>Firms</dt><dd>{% for f in story.firms.all %}<a href="/firms/{{ f.slug }}/">{{ f.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>
-      {% endif %}
-      {% if story.amount_text %}<div><dt>Deal value</dt><dd>{{ story.amount_text }}</dd></div>{% endif %}
-      {% if story.market %}<div><dt>Asset class</dt><dd><a href="/markets/{{ story.market.slug }}/">{{ story.market.name }}</a></dd></div>{% endif %}
-      {% if story.category %}<div><dt>Topic</dt><dd><a href="/category/{{ story.category.name }}/">{{ story.category.name }}</a></dd></div>{% endif %}
-      <div><dt>Reports</dt><dd>{{ notes|length }} publisher{{ notes|length|pluralize }}</dd></div>
-    </dl>
 
     {% if notes %}
     <section class="coverage">
