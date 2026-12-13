@@ -234,6 +234,9 @@ STOP = set('the and for with from into over after says say new its this that '
 
 def tidy(title, source_name):
     """Google News titles end with ' - Publisher'. Split that off."""
+    m = re.match(r'^\s*[-\u2013\u2014]\s*(.{1,40})$', title)
+    if m:
+        return '', m.group(1)  # nothing but the publisher name: there is no headline at all
     if ' - ' in title:
         head, tail = title.rsplit(' - ', 1)
         if 0 < len(tail) <= 40:
