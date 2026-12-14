@@ -385,11 +385,30 @@ def base_ctx(request, section='news', **extra):
         'total': cached('total', Story.objects.count),
         'q': request.GET.get('q', '').strip(),
         'subscribed': request.GET.get('subscribed'),
+        'daily_top': cached('daily_top', daily_top),
+        'daily_sources': cached('daily_sources', lambda: Source.objects.count()),
         'current': None,
         'current_market': None,
     }
     ctx.update(extra)
     return ctx
+
+
+def daily_top(limit=3):
+    """The three biggest amounts reported in the last 48 hours, for the daily-email card."""
+    since = timezone.now() - timedelta(hours=48)
+    rows = [s for s in cached('recent', recent_stories)
+            if s.amount_usd and s.amount_usd <= MAX_CLOSE_USD and s.published >= since]
+    rows.sort(key=lambda s: s.amount_usd, reverse=True)
+    out, seen = [], set()
+    for s in rows:
+        if s.id in seen or any(is_same_event(s, o) for o in out):
+            continue
+        seen.add(s.id)
+        out.append(s)
+        if len(out) >= limit:
+            break
+    return out
 
 
 def score(story, now):
@@ -756,6 +775,10 @@ def _back(request):
     if nxt.startswith('/story/') and '//' not in nxt and '?' not in nxt:
         return nxt
     return '/'
+
+
+def daily(request):
+    return render(request, 'news/daily.html', base_ctx(request, no_popup=True))
 
 
 def about(request):

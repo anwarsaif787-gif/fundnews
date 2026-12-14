@@ -1,0 +1,36 @@
+<div class="daily-card{% if pop %} is-pop{% endif %}">
+  {% if pop %}<button type="button" class="daily-x" data-daily-close aria-label="Close">&times;</button>{% endif %}
+  <div class="daily-main">
+    <p class="daily-kicker">Daily email, free</p>
+    <h2 id="daily-h" class="daily-title">The numbers behind private markets, in one email a day.</h2>
+    <p class="daily-lede">Fund closes, deals and LP moves from {{ daily_sources }} sources. Every line links to the original report.</p>
+    <form class="daily-form" method="post" action="/subscribe/">
+      {% csrf_token %}
+      <label class="sr" for="daily-email{% if pop %}-pop{% endif %}">Email address</label>
+      <input id="daily-email{% if pop %}-pop{% endif %}" type="email" name="email" placeholder="you@firm.com" autocomplete="email" required>
+      <button type="submit">Send me the daily email</button>
+    </form>
+    <p class="daily-fine">One email a day. Unsubscribe in one click. We never share your address.</p>
+    <p class="daily-skip">
+      {% if pop %}<button type="button" data-daily-close>No thanks, show me the news</button>
+      <button type="button" data-daily-close data-daily-done>I already get it</button>
+      {% else %}<a href="/">Go to the news</a>{% endif %}
+    </p>
+  </div>
+  <aside class="daily-ledger" aria-label="Biggest numbers right now">
+    <h3>Biggest numbers right now</h3>
+    {% if daily_top %}
+    <ol>
+      {% for s in daily_top %}
+      <li>
+        <span class="daily-amt">{{ s.amount_text }}</span>
+        <a href="{{ s.url }}">{% firstof s.title_html s.title %}</a>
+        <span class="daily-src">{% if s.category %}{{ s.category.name }}, {% endif %}{{ s.publisher }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="daily-empty">Today's figures appear here as the stories come in.</p>
+    {% endif %}
+  </aside>
+</div>

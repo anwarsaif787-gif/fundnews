@@ -14,6 +14,7 @@ urlpatterns = [
     path('events/', views.events, name='events'),
     path('closes/', views.closes, name='closes'),
     path('about/', views.about, name='about'),
+    path('daily/', views.daily, name='daily'),
     path('privacy/', views.privacy, name='privacy'),
     path('terms/', views.terms, name='terms'),
     path('subscribe/', views.subscribe, name='subscribe'),

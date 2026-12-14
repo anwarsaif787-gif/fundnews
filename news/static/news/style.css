@@ -634,3 +634,42 @@ body { background: #EBE3CE; }
 /* Amounts on the front page: the money figure stands out on the top story and in Top headlines */
 .lead-meta .amt, .lead-meta .amt-dark { font-size: 1.5rem; line-height: 1; color: #D4634A; font-weight: 700; }
 .top li .amt-chip { font-family: var(--serif); font-size: 1.05rem; font-weight: 700; color: #D4634A; margin-right: 6px; }
+
+/* Daily email card: a full page at /daily/ and a pop-up that opens once, after a few seconds */
+.daily-page { max-width: 1060px; margin: 0 auto; padding: 56px 16px 72px; }
+.daily-card { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 0; color: #111; position: relative; }
+.daily-main { padding: 8px 40px 8px 0; }
+.daily-kicker { margin: 0 0 14px; font-size: .9rem; font-weight: 600; color: #D4634A; }
+.daily-title { font-family: "Young Serif", Georgia, serif; font-weight: 400; font-size: clamp(1.9rem, 4.2vw, 3rem); line-height: 1.08; margin: 0 0 16px; color: #111; }
+.daily-lede { font-size: 1.1rem; line-height: 1.5; margin: 0 0 24px; max-width: 34em; color: #222; }
+.daily-form { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.daily-form input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 1rem; padding: 14px 16px; border: 2px solid #111; background: #F7F2E3; color: #111; border-radius: 4px; }
+.daily-form button { font: inherit; font-weight: 700; padding: 14px 22px; border: 2px solid #D4634A; background: #D4634A; color: #fff; border-radius: 4px; cursor: pointer; }
+.daily-form button:hover { background: #B8442C; border-color: #B8442C; }
+.daily-fine { font-size: .85rem; color: #4a4a4a; margin: 0 0 22px; }
+.daily-skip { margin: 0; display: flex; gap: 22px; flex-wrap: wrap; font-size: .95rem; }
+.daily-skip a, .daily-skip button { font: inherit; background: none; border: 0; padding: 0; color: #111; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.daily-ledger { border-left: 2px solid #111; padding: 4px 0 4px 32px; align-self: start; }
+.daily-ledger h3 { font-size: .95rem; font-weight: 600; margin: 0 0 6px; color: #4a4a4a; }
+.daily-ledger ol { list-style: none; margin: 0; padding: 0; }
+.daily-ledger li { padding: 16px 0; border-bottom: 1px solid rgba(17,17,17,.18); display: grid; gap: 4px; }
+.daily-ledger li:last-child { border-bottom: 0; }
+.daily-amt { font-family: "Young Serif", Georgia, serif; font-size: 2.4rem; line-height: 1; color: #D4634A; }
+.daily-ledger a { color: #111; text-decoration: none; font-weight: 500; line-height: 1.35; }
+.daily-ledger a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.daily-ledger a strong { color: #D4634A; }
+.daily-src { font-size: .85rem; color: #4a4a4a; }
+.daily-empty { color: #4a4a4a; }
+.daily-pop { position: fixed; inset: 0; z-index: 100; background: rgba(17, 17, 17, .55); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+.daily-pop[hidden] { display: none; }
+.daily-card.is-pop { background: #EBE3CE; width: min(960px, 100%); padding: 44px 44px 36px; border-radius: 6px; box-shadow: 0 24px 60px rgba(0,0,0,.35); max-height: 92vh; overflow-y: auto; }
+.daily-x { position: absolute; top: 8px; right: 14px; background: none; border: 0; font-size: 2rem; line-height: 1; color: #111; cursor: pointer; }
+body.daily-open { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) { .daily-pop:not([hidden]) .daily-card { animation: daily-in .35s ease-out; } }
+@keyframes daily-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) {
+  .daily-card { grid-template-columns: 1fr; }
+  .daily-main { padding: 0 0 24px; }
+  .daily-ledger { border-left: 0; border-top: 2px solid #111; padding: 18px 0 0; }
+  .daily-card.is-pop { padding: 40px 20px 24px; }
+}

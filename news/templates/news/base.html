@@ -110,5 +110,34 @@
   </div>
 </footer>
 
+{% if not no_popup %}
+<div id="daily-pop" class="daily-pop" hidden role="dialog" aria-modal="true" aria-labelledby="daily-h">
+  {% include "news/_daily.html" with pop=True %}
+</div>
+<script>
+(function () {
+  var KEY = 'pmm_daily', pop = document.getElementById('daily-pop');
+  if (!pop) return;
+  try { if (localStorage.getItem(KEY) || /[?&]subscribed=/.test(location.search)) return; } catch (e) {}
+  function close(remember) {
+    pop.hidden = true; document.body.classList.remove('daily-open');
+    try { if (remember) localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+  }
+  function open() {
+    pop.hidden = false; document.body.classList.add('daily-open');
+    var f = pop.querySelector('input[type=email]'); if (f) f.focus();
+  }
+  pop.addEventListener('click', function (e) {
+    if (e.target === pop || e.target.hasAttribute('data-daily-close')) close(true);
+  });
+  pop.querySelector('form').addEventListener('submit', function () {
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) close(true); });
+  setTimeout(open, 8000);
+})();
+</script>
+{% endif %}
+
 </body>
 </html>
