@@ -27,7 +27,7 @@
         {% for t in top %}
         <li>
           <a href="{{ t.url }}">{% firstof t.title_html t.title %}</a>
-          <span class="src">{{ t.publisher }}{% if t.article_count > 1 %}, {{ t.article_count }} reports{% endif %}</span>
+          <span class="src">{% if t.amount_text %}<b class="amt-chip">{{ t.amount_text }}</b> {% endif %}{{ t.publisher }}{% if t.article_count > 1 %}, {{ t.article_count }} reports{% endif %}</span>
         </li>
         {% endfor %}
       </ol>
