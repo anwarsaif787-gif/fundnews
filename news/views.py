@@ -538,9 +538,13 @@ def top_headlines(pool, recent, now, lead):
 
     taken = {lead.id} if lead else set()
     chosen = []
+    # Stories that state an amount ($4.0B, $162M...) come first; the rest only fill what is left.
+    two_days = [s for s in recent if now - s.published <= timedelta(hours=48)]
+    with_amount = [s for s in pool if s.amount_usd]
+    with_amount_48 = [s for s in two_days if s.amount_usd]
     for name, n in TOP_MIX:
         got = 0
-        for source in (pool, recent):
+        for source in (with_amount, with_amount_48, pool, recent):
             for s in sorted(source, key=key, reverse=True):
                 if got >= n:
                     break
@@ -549,13 +553,13 @@ def top_headlines(pool, recent, now, lead):
                     taken.add(s.id)
                     got += 1
     total = sum(n for _, n in TOP_MIX)
-    for s in sorted(pool, key=key, reverse=True):
+    for s in sorted(with_amount + with_amount_48 + pool, key=key, reverse=True):
         if len(chosen) >= total:
             break
         if s.id not in taken:
             chosen.append(s)
             taken.add(s.id)
-    return sorted(chosen, key=key, reverse=True)
+    return sorted(chosen, key=lambda s: (0 if s.amount_usd else 1, -key(s)))
 
 
 def home(request):
@@ -573,7 +577,7 @@ def home(request):
     # to a story of that day; until the day has a story, the newest day's stories are used.
     today = timezone.localdate(now)
     today_pool = [s for s in recent if timezone.localtime(s.published).date() == today]
-    lead_pool = today_pool or pool
+    lead_pool = [s for s in today_pool if s.amount_usd] or today_pool or pool
     if len(today_pool) >= 6:
         pool = today_pool
     # A story with a summary is preferred for the top spots.
