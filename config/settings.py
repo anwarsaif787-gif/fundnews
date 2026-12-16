@@ -98,6 +98,9 @@ DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600)
 }
+# Optional: an old database to copy stories from once (see: manage.py copy_from_old).
+if os.environ.get("OLD_DATABASE_URL"):
+    DATABASES["old"] = dj_database_url.parse(os.environ["OLD_DATABASE_URL"].strip(), conn_max_age=0)
 
 
 # Password validation

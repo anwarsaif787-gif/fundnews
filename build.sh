@@ -7,6 +7,8 @@ python manage.py collectstatic --no-input
 python manage.py migrate
 python manage.py setup_defaults
 python manage.py add_feeds
+# One-time copy of old stories (only runs if OLD_DATABASE_URL is set and this database is empty)
+python manage.py copy_from_old || true
 # Try again for recent short summaries, now that more publishers are checked
 python manage.py shell -c "
 from datetime import timedelta
