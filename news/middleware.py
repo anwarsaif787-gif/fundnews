@@ -12,6 +12,23 @@ NOTICE = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width
           "<p>The news is being updated and will be back shortly. Please try again in a little while.</p></body>")
 
 
+# Crawlers that read thousands of pages and bring no visitors. Search engines such as Google and Bing are allowed.
+BLOCKED_BOTS = ('exasearchbot', 'exabot', 'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot', 'petalbot',
+                'bytespider', 'dataforseobot', 'barkrowler', 'blexbot', 'serpstatbot', 'seekportbot')
+
+
+class BlockBots:
+    """Turn away heavy scraping crawlers before the site touches the database."""
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        ua = request.META.get('HTTP_USER_AGENT', '').lower()
+        if ua and any(b in ua for b in BLOCKED_BOTS):
+            return HttpResponse('Crawling is not allowed here. See robots.txt.', status=403, content_type='text/plain')
+        return self.get_response(request)
+
+
 class KeepSiteUp:
     def __init__(self, get_response):
         self.get_response = get_response

@@ -309,7 +309,9 @@ def _story_response(request, story_id):
     todo = [a.pk for a in arts[:3]
             if not clean_summary(a.summary, a.title) and now_t - _summary_tried.get(a.pk, 0) >= 6 * 3600]
     want_ai = bool(not story.overview and ai.enabled() and now_t - _ai_tried.get(story.pk, 0) > 600)
-    if want_ai and now_t - _ai_tried.get(story.pk, 0) > 600:
+    ua = request.META.get('HTTP_USER_AGENT', '').lower()
+    is_bot = (not ua) or any(x in ua for x in ('bot', 'crawler', 'spider', 'slurp', 'python-requests', 'curl'))
+    if want_ai and not is_bot and now_t - _ai_tried.get(story.pk, 0) > 600:
         # Write the summary right now, so the person sees the full text on the first visit.
         _ai_tried[story.pk] = now_t
         try:
@@ -800,7 +802,11 @@ def terms(request):
 
 def robots(request):
     site = request.build_absolute_uri('/').rstrip('/')
-    text = ("User-agent: *\n"
+    text = ("User-agent: ExaBot\nDisallow: /\n\n"
+            "User-agent: AhrefsBot\nDisallow: /\n\n"
+            "User-agent: SemrushBot\nDisallow: /\n\n"
+            "User-agent: MJ12bot\nDisallow: /\n\n"
+            "User-agent: *\n"
             "Disallow: /admin/\n"
             "Disallow: /refresh/\n"
             "Disallow: /send-digest/\n"
