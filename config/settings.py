@@ -101,6 +101,9 @@ DATABASES = {
 # Optional: an old database to copy stories from once (see: manage.py copy_from_old).
 if os.environ.get("OLD_DATABASE_URL"):
     DATABASES["old"] = dj_database_url.parse(os.environ["OLD_DATABASE_URL"].strip(), conn_max_age=0)
+# Works with or without Neon's pooled connection (pooling breaks server-side cursors).
+for _db in DATABASES.values():
+    _db["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 
 # Password validation
