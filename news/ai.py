@@ -44,11 +44,27 @@ def enabled():
     return bool(os.environ.get('GROQ_API_KEY', '').strip())
 
 
+def useful_excerpts(headline, excerpts):
+    """Drop excerpts that only repeat the headline (feeds often do), so the model is not told
+    to skip a story that it could still explain from the headline and labels."""
+    def words(t):
+        return set(w for w in ''.join(c.lower() if c.isalnum() else ' ' for c in t).split() if len(w) > 2)
+    h = words(headline)
+    keep = []
+    for e in excerpts:
+        w = words(e)
+        extra = w - h
+        if len(e) >= 120 and len(extra) >= 12:
+            keep.append(e)
+    return keep
+
+
 def make_overview(headline, excerpts, timeout=20, labels='', model=None):
     """Return an overview string, '' if the model says to skip. Raises RateLimited on HTTP 429."""
     key = os.environ.get('GROQ_API_KEY', '').strip()
     if not key:
         return ''
+    excerpts = useful_excerpts(headline, excerpts)
     material = f"Headline: {headline}\n" + '\n'.join(f"Excerpt: {e}" for e in excerpts[:3])
     if labels:
         material += f"\nLabels: {labels}"
@@ -83,7 +99,10 @@ def make_overview(headline, excerpts, timeout=20, labels='', model=None):
     text = ' '.join(text.split())
     if not text or text.upper().startswith('SKIP') or len(text) < 30 or text[-1] not in '.!?"\'”’)':
         return ''
-    return text[:700]
+    if len(text) > 900:
+        cut = max(text.rfind('. ', 0, 900), text.rfind('! ', 0, 900), text.rfind('? ', 0, 900))
+        text = text[:cut + 1] if cut > 200 else text[:900]
+    return text
 
 
 def story_labels(story):
