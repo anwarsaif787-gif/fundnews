@@ -10,7 +10,9 @@ import urllib.request
 
 API_URL = 'https://api.groq.com/openai/v1/chat/completions'
 DEFAULT_MODEL = 'openai/gpt-oss-20b'
-FALLBACK_MODEL = 'llama-3.1-8b-instant'  # has its own free limit, used when the main one is full
+# Backups, tried in this order when the main model fails or is full. (llama-3.1-8b-instant was shut down by Groq
+# on 16 Aug 2026.) Each model has its own free limit.
+FALLBACK_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']
 
 SYSTEM = (
     "You write one short overview for a private-markets news website. "
@@ -73,6 +75,8 @@ def _call(system, material, model, timeout):
     }
     if 'gpt-oss' in model:
         payload['reasoning_effort'] = 'low'  # keeps the model from using its whole budget on thinking
+    elif 'qwen' in model:
+        payload['reasoning_effort'] = 'none'
     req = urllib.request.Request(API_URL, data=json.dumps(payload).encode(), headers={
         'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
         'User-Agent': 'PrivateMarketsMonitor/1.0'})
@@ -115,10 +119,11 @@ def make_overview(headline, excerpts, timeout=20, labels='', model=None):
     if labels:
         material += f"\nLabels: {labels}"
     main = model or os.environ.get('GROQ_MODEL', DEFAULT_MODEL).strip() or DEFAULT_MODEL
-    models = [main] + ([FALLBACK_MODEL] if main != FALLBACK_MODEL else [])
+    models = [main] + [m for m in FALLBACK_MODELS if m != main]
     systems = [SYSTEM, SYSTEM_HEADLINE] if excerpts else [SYSTEM_HEADLINE]
     limited = 0
     attempts = 0
+    reasons = []
     for system in systems:
         for m in models:
             attempts += 1
@@ -126,12 +131,16 @@ def make_overview(headline, excerpts, timeout=20, labels='', model=None):
                 text, reason = _call(system, material, m, timeout)
             except RateLimited:
                 limited += 1
-                last_reason = f'rate limit ({m})'
+                reasons.append(f'{m}: rate limit')
+                continue
+            except Exception as e:
+                reasons.append(f'{m}: error {e}')
                 continue
             if text:
                 last_reason = ''
                 return text
-            last_reason = f'{m}: {reason}'
+            reasons.append(f'{m}: {reason}')
+    last_reason = ' | '.join(reasons)
     if limited == attempts:
         raise RateLimited()
     return ''
