@@ -1019,15 +1019,21 @@ def test_ai(request):
     from django.http import HttpResponse
     if not ai.enabled():
         return HttpResponse("GROQ_API_KEY is not set in Render > Environment.", content_type='text/plain')
-    try:
-        text = ai.make_overview(
-            "Example Partners closes fund at $2bn hard cap",
-            ["Example Partners has closed its latest buyout fund at its $2bn hard cap, "
-             "after commitments from pension funds and endowments."])
-        return HttpResponse("AI works. Sample overview:\n\n" + (text or "(model chose to skip)"),
-                            content_type='text/plain')
-    except Exception as e:
-        return HttpResponse(f"AI call failed: {e}", content_type='text/plain')
+    out = []
+    for name, excerpts in (
+            ("headline only", []),
+            ("with article text", ["Example Partners has closed its latest buyout fund at its $2bn hard cap, "
+                                   "after commitments from pension funds and endowments across North America "
+                                   "and Europe. The fund will invest in mid-sized industrial and software firms."])):
+        try:
+            text = ai.make_overview("Example Partners closes fund at $2bn hard cap", excerpts,
+                                    labels="publisher: Example News; topic: Fundraising; amount mentioned: $2,000 million")
+            out.append(f"[{name}]\n{text or '(no text) reason: ' + ai.last_reason}")
+        except ai.RateLimited:
+            out.append(f"[{name}]\nRATE LIMITED: Groq's free limit is used up for now ({ai.last_reason}).")
+        except Exception as e:
+            out.append(f"[{name}]\nAI call failed: {e}")
+    return HttpResponse("AI test\n\n" + "\n\n".join(out), content_type='text/plain')
 
 
 @staff_member_required

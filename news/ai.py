@@ -59,28 +59,21 @@ def useful_excerpts(headline, excerpts):
     return keep
 
 
-def make_overview(headline, excerpts, timeout=20, labels='', model=None):
-    """Return an overview string, '' if the model says to skip. Raises RateLimited on HTTP 429."""
+last_reason = ''  # why the last attempt gave no text (shown on the staff test page)
+
+
+def _call(system, material, model, timeout):
+    """One request to Groq. Returns (text, reason). Raises RateLimited on HTTP 429."""
     key = os.environ.get('GROQ_API_KEY', '').strip()
-    if not key:
-        return ''
-    excerpts = useful_excerpts(headline, excerpts)
-    material = f"Headline: {headline}\n" + '\n'.join(f"Excerpt: {e}" for e in excerpts[:3])
-    if labels:
-        material += f"\nLabels: {labels}"
-    system = SYSTEM if excerpts else SYSTEM_HEADLINE
-    main = os.environ.get('GROQ_MODEL', DEFAULT_MODEL).strip() or DEFAULT_MODEL
-    model = model or main
     payload = {
         'model': model,
         'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': material}],
         'temperature': 0.2,
-        'max_tokens': 1500,
+        'max_tokens': 3000 if 'gpt-oss' in model else 1200,
     }
     if 'gpt-oss' in model:
         payload['reasoning_effort'] = 'low'  # keeps the model from using its whole budget on thinking
-    body = json.dumps(payload).encode()
-    req = urllib.request.Request(API_URL, data=body, headers={
+    req = urllib.request.Request(API_URL, data=json.dumps(payload).encode(), headers={
         'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
         'User-Agent': 'PrivateMarketsMonitor/1.0'})
     try:
@@ -88,21 +81,60 @@ def make_overview(headline, excerpts, timeout=20, labels='', model=None):
             data = json.load(r)
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            if model == main and main != FALLBACK_MODEL:
-                return make_overview(headline, excerpts, timeout, labels, model=FALLBACK_MODEL)
             raise RateLimited()
-        raise
+        return '', f'HTTP {e.code}'
     choice = data['choices'][0]
-    if choice.get('finish_reason') == 'length':
-        return ''  # the answer was cut off; better no overview than half a sentence
-    text = (choice['message'].get('content') or '').strip()
-    text = ' '.join(text.split())
-    if not text or text.upper().startswith('SKIP') or len(text) < 30 or text[-1] not in '.!?"\'”’)':
-        return ''
+    text = ' '.join((choice['message'].get('content') or '').split())
+    if not text:
+        return '', 'empty answer' + (' (cut off)' if choice.get('finish_reason') == 'length' else '')
+    if text.upper().startswith('SKIP'):
+        return '', 'model said SKIP'
+    if text[-1] not in '.!?"\'”’)':
+        # cut off: keep the complete sentences, if there are enough of them
+        cut = max(text.rfind('. '), text.rfind('! '), text.rfind('? '))
+        if cut < 80:
+            return '', 'answer cut off'
+        text = text[:cut + 1]
+    if len(text) < 30:
+        return '', 'answer too short'
     if len(text) > 900:
         cut = max(text.rfind('. ', 0, 900), text.rfind('! ', 0, 900), text.rfind('? ', 0, 900))
         text = text[:cut + 1] if cut > 200 else text[:900]
-    return text
+    return text, ''
+
+
+def make_overview(headline, excerpts, timeout=20, labels='', model=None):
+    """Return an overview. Tries the main model, then the backup model, and if the article text is too
+    thin falls back to the headline-and-context prompt, so a story is not left without one.
+    Raises RateLimited only when every attempt hit a rate limit."""
+    global last_reason
+    if not os.environ.get('GROQ_API_KEY', '').strip():
+        return ''
+    excerpts = useful_excerpts(headline, excerpts)
+    material = f"Headline: {headline}\n" + '\n'.join(f"Excerpt: {e}" for e in excerpts[:3])
+    if labels:
+        material += f"\nLabels: {labels}"
+    main = model or os.environ.get('GROQ_MODEL', DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    models = [main] + ([FALLBACK_MODEL] if main != FALLBACK_MODEL else [])
+    systems = [SYSTEM, SYSTEM_HEADLINE] if excerpts else [SYSTEM_HEADLINE]
+    limited = 0
+    attempts = 0
+    for system in systems:
+        for m in models:
+            attempts += 1
+            try:
+                text, reason = _call(system, material, m, timeout)
+            except RateLimited:
+                limited += 1
+                last_reason = f'rate limit ({m})'
+                continue
+            if text:
+                last_reason = ''
+                return text
+            last_reason = f'{m}: {reason}'
+    if limited == attempts:
+        raise RateLimited()
+    return ''
 
 
 def story_labels(story):
