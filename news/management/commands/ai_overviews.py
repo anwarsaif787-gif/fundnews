@@ -8,7 +8,7 @@ from django.utils import timezone
 from news import ai
 from news.models import Story
 from news.services import is_relevant
-from news.views import ai_material
+from news.views import ai_material, recent_stories, visible_stories
 
 _retried = {}
 
@@ -29,6 +29,32 @@ class Command(BaseCommand):
          .exclude(overview__regex=r'[.!?"\'”’)]$').update(overview=''))
         since = timezone.now() - timedelta(days=14)
         done = tried = 0
+        # First: the stories the home page shows right now (top story, headlines, topic lists, feed).
+        # Each gets a full overview, or a better one if its overview is still short.
+        try:
+            shown = visible_stories(recent_stories(), timezone.now())
+        except Exception as e:
+            shown = []
+            self.stdout.write(f"Could not list the shown stories: {e}")
+        for s in shown:
+            if tried >= limit + 40:
+                break
+            if s.overview and len(s.overview) >= 300:
+                continue
+            tried += 1
+            try:
+                text = ai.make_overview(s.title, ai_material(s), labels=ai.story_labels(s))
+            except ai.RateLimited:
+                self.stdout.write("Rate limit reached; will continue next time.")
+                self.stdout.write(f"Wrote {done} overviews ({tried} tried).")
+                return
+            except Exception as e:
+                self.stdout.write(f"AI error: {e}")
+                break
+            if text and len(text) > len(s.overview or '') + 40:
+                Story.objects.filter(pk=s.pk).update(overview=text)
+                done += 1
+            time.sleep(2.0)
         qs = Story.objects.filter(published__gte=since, overview='').order_by('-published')
         # Articles are read only for the few stories that really get an overview, not for all 300.
         for s in qs.select_related('category', 'market').prefetch_related('firms')[:120]:

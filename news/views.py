@@ -619,6 +619,29 @@ def home(request):
         closes_box=cached('closes_box', top_closes)))
 
 
+def visible_stories(recent, now):
+    """Every story the home page shows (top story, Top headlines, topic lists, latest feed), in order."""
+    pool = top_pool(recent, now)
+    today = timezone.localdate(now)
+    today_pool = [s for s in recent if timezone.localtime(s.published).date() == today]
+    lead_pool = [s for s in today_pool if s.amount_usd] or today_pool or pool
+    if len(today_pool) >= 6:
+        pool = today_pool
+    ranked = sorted(lead_pool, key=lambda s: score(s, now) + (0 if s.blurb_basic else 8), reverse=True)[:6]
+    lead = ranked[0] if ranked else None
+    top = top_headlines(pool, recent, now, lead)
+    first = ([lead] if lead else []) + top
+    shown = {s.id for s in first}
+    feed = [s for s in recent if s.id not in shown][:30]
+    sections = build_sections(recent)
+    out, seen = [], set()
+    for st in first + [x for sec in sections for x in sec['stories']] + feed:
+        if st.id not in seen:
+            seen.add(st.id)
+            out.append(st)
+    return out
+
+
 def category_page(request, category):
     cat = get_object_or_404(Category, name__iexact=category)
     items = cached(f'category:{cat.pk}', lambda: decorate(
