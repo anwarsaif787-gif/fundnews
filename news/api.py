@@ -1,7 +1,9 @@
 """Free, read-only search API and MCP server for Private Markets Monitor."""
+import hashlib
 import json
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
@@ -42,6 +44,21 @@ def _row(s, full=False):
     return d
 
 
+def _memo(fn):
+    """Keep each answer for 15 minutes, so repeated or automated calls do not read the database every time."""
+    def wrapper(*args, **kw):
+        raw = json.dumps([args, kw], sort_keys=True, default=str)
+        key = 'api:%s:%s' % (fn.__name__, hashlib.md5(raw.encode()).hexdigest())
+        value = cache.get(key)
+        if value is None:
+            value = fn(*args, **kw)
+            cache.set(key, value, 900)
+        return value
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
+
+@_memo
 def search_stories(q='', section='', asset_class='', days=30, limit=20):
     days = max(1, min(int(days or 30), 14))
     limit = max(1, min(int(limit or 20), 50))
@@ -56,6 +73,7 @@ def search_stories(q='', section='', asset_class='', days=30, limit=20):
             if len(s.title.strip(' -–—|').split()) >= 3][:limit]
 
 
+@_memo
 def fund_closes(asset_class='', days=30, min_usd_million=0, final_only=False, limit=20):
     days = max(1, min(int(days or 30), 14))
     limit = max(1, min(int(limit or 20), 50))
@@ -75,6 +93,7 @@ def get_story(id):
     return _row(s, full=True) if s else {'error': 'No story with that id (stories are kept for 14 days).'}
 
 
+@_memo
 def this_week():
     since = timezone.now() - timedelta(days=7)
     qs = _qs().filter(published__gte=since)

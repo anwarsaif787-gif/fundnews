@@ -1,4 +1,5 @@
 import html as htmllib
+import hashlib
 import json
 import re
 import threading
@@ -586,7 +587,8 @@ def top_headlines(pool, recent, now, lead):
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
-        items = decorate(list(story_qs().filter(title__icontains=q)[:60]))
+        q = q[:80]
+        items = cached('search:' + hashlib.md5(q.lower().encode()).hexdigest(), lambda: decorate(list(story_qs().filter(title__icontains=q)[:60])))
         return render(request, 'news/home.html', base_ctx(
             request, mode='list', items=items,
             heading=f"{len(items)} result{'s' if len(items) != 1 else ''} for “{q}”"))
@@ -675,7 +677,7 @@ def firm_list(request):
 
 def firm_page(request, slug):
     firm = get_object_or_404(Firm, slug=slug)
-    items = decorate(list(story_qs().filter(firms=firm)[:80]))
+    items = cached(f'firm:{firm.pk}', lambda: decorate(list(story_qs().filter(firms=firm)[:80])))
     return render(request, 'news/home.html', base_ctx(
         request, section='firms', mode='list', items=items, heading=firm.name,
         sub=f"{len(items)} stor{'y' if len(items) == 1 else 'ies'} mentioning {firm.name}."))
@@ -744,23 +746,33 @@ def closes(request):
     stage = 'all' if request.GET.get('stage') == 'all' else 'final'
     market_slug = request.GET.get('market', '')
 
-    qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising',
-                           amount_usd__isnull=False, amount_usd__lte=MAX_CLOSE_USD)
-    if market_slug:
-        qs = qs.filter(market__slug=market_slug)
-    rows = [s for s in qs if is_fund_close(s.title)]
-    if stage == 'final':
-        rows = [s for s in rows if is_final_close(s.title)]
-    rows = dedupe_closes(rows)
-    decorate(rows)
-    rows.sort(key=lambda s: s.amount_usd, reverse=True)
-    total = sum(s.amount_usd for s in rows)
-    table = []
-    for s in rows[:50]:
-        table.append({
-            's': s, 'manager': close_manager(s) or s.publisher, 'fund': close_fund_name(s.title) or 'Not named',
-            'sources': s.article_count,
-        })
+    all_markets = cached('closes_markets', lambda: list(_ordered(Market.objects.all(), MARKET_ORDER)))
+    if market_slug not in {m.slug for m in all_markets}:
+        market_slug = ''
+
+    def build_table():
+        qs = story_qs().filter(published__gte=since, category__name__iexact='Fundraising',
+                               amount_usd__isnull=False, amount_usd__lte=MAX_CLOSE_USD)
+        if market_slug:
+            qs = qs.filter(market__slug=market_slug)
+        rows = [s for s in qs if is_fund_close(s.title)]
+        if stage == 'final':
+            rows = [s for s in rows if is_final_close(s.title)]
+        rows = dedupe_closes(rows)
+        decorate(rows)
+        rows.sort(key=lambda s: s.amount_usd, reverse=True)
+        table = []
+        for s in rows[:50]:
+            table.append({
+                's': s, 'manager': close_manager(s) or s.publisher, 'fund': close_fund_name(s.title) or 'Not named',
+                'sources': s.article_count,
+            })
+        return {'table': table, 'count': len(rows), 'total': sum(s.amount_usd for s in rows)}
+
+    # Read from the database once per half hour for each filter (this page used to read a whole
+    # year of stories on every visit, which used most of the database transfer).
+    built = cached(f'closes:{period}:{stage}:{market_slug}', build_table)
+    table, total = built['table'], built['total']
 
     def link(**kw):
         q = {'days': period, 'stage': stage, 'market': market_slug}
@@ -768,16 +780,15 @@ def closes(request):
         return '/closes/?' + '&'.join(f"{k}={v}" for k, v in q.items() if v)
 
     periods = [('7', 'Past 7 days'), ('30', 'Past 30 days'), ('90', 'Past 90 days'), ('ytd', 'Year to date')]
-    all_markets = _ordered(Market.objects.all(), MARKET_ORDER)
     return render(request, 'news/closes.html', base_ctx(
-        request, section='closes', table=table, count=len(rows), total_text=format_usd(total) or '$0',
+        request, section='closes', table=table, count=built['count'], total_text=format_usd(total) or '$0',
         period_links=[{'label': l, 'url': link(days=v), 'on': v == period} for v, l in periods],
         market_links=[{'label': 'All', 'url': link(market=''), 'on': not market_slug}] +
                      [{'label': m.name, 'url': link(market=m.slug), 'on': m.slug == market_slug} for m in all_markets],
         stage_links=[{'label': 'Final closes', 'url': link(stage='final'), 'on': stage == 'final'},
                      {'label': 'All closes', 'url': link(stage='all'), 'on': stage == 'all'}],
         period_label=dict(periods)[period].lower(),
-        chart_data=closes_chart(),
+        chart_data=cached('closes_chart', closes_chart),
         heading='Largest fund closes'))
 
 
