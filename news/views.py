@@ -29,7 +29,7 @@ from .models import Article, Category, Event, Firm, Market, Source, Story, Subsc
 from .summaries import fetch_article_text, fetch_description, probe
 from . import ai
 from .services import (FIRST_CLOSE_RE, MAX_CLOSE_USD, ROUND_RE, is_final_close, close_fund_name, close_manager,
-                       format_usd, is_fund_close, is_relevant, keyword_match, load_context, process_article, tidy, tokens, GENERIC)
+                       format_usd, is_fund_close, is_relevant, keyword_match, looks_like_news, load_context, process_article, tidy, tokens, GENERIC)
 
 
 # ---------- helpers ----------
@@ -628,7 +628,7 @@ def home(request):
     top = top_headlines(pool, recent, now, lead)
     ranked = ([lead] if lead else []) + top
     shown = {s.id for s in ranked}
-    feed = [s for s in recent if s.id not in shown][:30]
+    feed = [s for s in recent if s.id not in shown and looks_like_news(s)][:30]
 
     sections = cached('sections', lambda: build_sections(recent))
 
@@ -651,7 +651,7 @@ def visible_stories(recent, now):
     top = top_headlines(pool, recent, now, lead)
     first = ([lead] if lead else []) + top
     shown = {s.id for s in first}
-    feed = [s for s in recent if s.id not in shown][:30]
+    feed = [s for s in recent if s.id not in shown and looks_like_news(s)][:30]
     sections = build_sections(recent)
     out, seen = [], set()
     for st in first + [x for sec in sections for x in sec['stories']] + feed:

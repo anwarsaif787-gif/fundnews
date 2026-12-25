@@ -112,7 +112,7 @@ INDIA_PUBLISHERS = {p.lower() for p in [
     'Tribune India', 'Outlook Business', 'Fortune India', 'Telangana Today', 'The New Indian Express',
     'Storyboard18', 'MediaNama', 'Startup Talky', 'StartupTalky', 'The Print', 'ThePrint', 'Firstpost',
     'News18', 'Devdiscourse', 'The Week', 'Medial Intelligence', 'IndianWeb2', 'Lokmat Times', 'Newsd',
-    'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
+    'JD Supra', 'Lexology', 'Mondaq', 'National Law Review', 'The National Law Review', 'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
 ]}
 
 
@@ -142,7 +142,10 @@ TICKER_RE = re.compile(r'\(\s*[A-Za-z]{2,6}\s*:\s*[A-Za-z0-9.\-]{1,10}\s*\)')
 # and bare firm-name pages ("CF Private Equity", "Goldman Sachs Asset Management") that only list data.
 OFFTOPIC_NEWS_RE = re.compile(
     r'\b(hack(ed|ers?)?|cyber\w*|data breach|ransomware|buybacks?|share repurchase|restructuring investment|bankruptcy|'
+    r'christmas|holidays?|year in review|guide to|how to|what is|explained|key takeaways|things to know|lessons|'
+    r'(all|every) the (new )?\w+.{0,40}(launched|raised) in 20\d\d|predictions? for 20\d\d|'
     r'layoffs?|lawsuit|crypto\w*|bitcoin|exchange hack)\b|^\s*\*?ST\s|\bcorporate funds\b', re.I)
+LIST_TITLE_RE = re.compile(r'^[^,.:;]{3,40},[^,.:;]{3,40},[^,.:;]{3,40}$')  # "Private Equity, Estate Planning, Family Businesses"
 FIRM_PAGE_RE = re.compile(
     r"^\s*[\w&.,'’-]+(?:\s+[\w&.,'’-]+){0,3}\s+(asset management|private equity|capital|partners|ventures|investments?|"
     r"group|advisors|advisers|management|fund|holdings|equity)\s*$", re.I)
@@ -159,7 +162,7 @@ STRONG_PRIVATE_RE = re.compile(
 
 def is_noise(title):
     head = tidy(title, '')[0]
-    if OFFTOPIC_NEWS_RE.search(head) or FIRM_PAGE_RE.match(head):
+    if OFFTOPIC_NEWS_RE.search(head) or FIRM_PAGE_RE.match(head) or LIST_TITLE_RE.match(head):
         return True
     if INDIA_RE.search(head):
         return True
@@ -220,6 +223,25 @@ PRIVATE_RE = re.compile(
     r'hedge funds?|direct lending|clos|sovereign wealth|pension funds?|endowments?|family offices?|'
     r'pe firms?|pe-backed|sponsor-backed|portfolio compan\w+|infrastructure (?:investors?|investments?|assets?)|'
     r'real estate (?:investors?|investments?|assets?))\b', re.I)
+
+
+# A headline that reports something happening: a verb like raises, closes, buys, names ...
+NEWS_ACTION_RE = re.compile(
+    r'\b(rais(?:es|ed|ing)|clos(?:es|ed|ing)|launch(?:es|ed|ing)|acquir(?:es|ed|ing)|acquisition|buy(?:s|ing)?|bought|'
+    r'tak(?:es|ing)|took|hir(?:es|ed|ing)|nam(?:es|ed|ing)|appoint(?:s|ed|ing)|commit(?:s|ted|ting)?|back(?:s|ed|ing)|'
+    r'sell(?:s|ing)?|sold|agree(?:s|d)?|complet(?:es|ed|ing)|secur(?:es|ed|ing)|target(?:s|ed|ing)|exit(?:s|ed|ing)|'
+    r'invest(?:s|ed|ing)|anchor(?:s|ed|ing)|sign(?:s|ed|ing)|land(?:s|ed)|fil(?:es|ed|ing)|beat(?:s|ing)?|hit(?:s|ting)?|'
+    r'exceed(?:s|ed|ing)|top(?:s|ped)|join(?:s|ed|ing)|promot(?:es|ed)|tap(?:s|ped)|form(?:s|ed|ing)|unveil(?:s|ed|ing)|'
+    r'nears?|weigh(?:s|ing)|seek(?:s|ing)|sought|plans|eyes?|wins?|won|lift(?:s|ed)|cuts?|leads?|led|bids?|offers?|'
+    r'merg(?:es|ed|ing|er)|divest(?:s|ed)?|sues?|settle[sd]?|list(?:s|ed)|stake|deal|take-?private|to buy|to acquire|'
+    r'steps? down|resigns?|departs?|leaves|moves?|expands?|opens?|adds?|pledges?|allocat(?:es|ed)|boosts?|upsiz(?:es|ed)|'
+    r'oversubscribed|hard cap|final close|first close)\b', re.I)
+
+
+def looks_like_news(story):
+    """A headline that reports an event, not a topic or commentary: it states an amount, names a
+    tracked firm, or uses an action word. Used for the Latest list."""
+    return bool(story.amount_usd or story.firms.all() or NEWS_ACTION_RE.search(story.title))
 
 
 def is_relevant(story):
