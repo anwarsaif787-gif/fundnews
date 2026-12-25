@@ -601,6 +601,17 @@ def lead_candidates(today_pool, pool, recent, now):
     return found or today_pool or pool or recent
 
 
+def _latest_feed(recent, shown):
+    """The Latest list: stories that report an event first; if there are fewer than 30,
+    the other relevant stories fill the rest so the list is never short."""
+    rest = [s for s in recent if s.id not in shown]
+    news = [s for s in rest if looks_like_news(s)]
+    if len(news) < 30:
+        news += [s for s in rest if s not in news][:30 - len(news)]
+        news.sort(key=lambda s: s.published, reverse=True)
+    return news[:30]
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -628,7 +639,7 @@ def home(request):
     top = top_headlines(pool, recent, now, lead)
     ranked = ([lead] if lead else []) + top
     shown = {s.id for s in ranked}
-    feed = [s for s in recent if s.id not in shown and looks_like_news(s)][:30]
+    feed = _latest_feed(recent, shown)
 
     sections = cached('sections', lambda: build_sections(recent))
 
@@ -651,7 +662,7 @@ def visible_stories(recent, now):
     top = top_headlines(pool, recent, now, lead)
     first = ([lead] if lead else []) + top
     shown = {s.id for s in first}
-    feed = [s for s in recent if s.id not in shown and looks_like_news(s)][:30]
+    feed = _latest_feed(recent, shown)
     sections = build_sections(recent)
     out, seen = [], set()
     for st in first + [x for sec in sections for x in sec['stories']] + feed:

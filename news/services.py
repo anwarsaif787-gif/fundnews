@@ -235,6 +235,8 @@ NEWS_ACTION_RE = re.compile(
     r'nears?|weigh(?:s|ing)|seek(?:s|ing)|sought|plans|eyes?|wins?|won|lift(?:s|ed)|cuts?|leads?|led|bids?|offers?|'
     r'merg(?:es|ed|ing|er)|divest(?:s|ed)?|sues?|settle[sd]?|list(?:s|ed)|stake|deal|take-?private|to buy|to acquire|'
     r'steps? down|resigns?|departs?|leaves|moves?|expands?|opens?|adds?|pledges?|allocat(?:es|ed)|boosts?|upsiz(?:es|ed)|'
+    r'announces?|announced|reports?|reported|says|said|sets?|gets?|reach(?:es|ed)|holds?|get|gain(?:s|ed)|grows?|jumps?|'
+    r'rises?|falls?|drops?|slumps?|ease[sd]?|slows?|surges?|ramps?|doubles?|unveils?|debuts?|enters?|returns?|'
     r'oversubscribed|hard cap|final close|first close)\b', re.I)
 
 
@@ -265,9 +267,7 @@ def is_relevant(story):
     # Private markets only: the story must name a tracked firm or use private-markets words.
     if story.firms.all():
         return True
-    if not PRIVATE_RE.search(story.title):
-        return False
-    return bool(STRONG_PRIVATE_RE.search(story.title) or FUND_ACTION_RE.search(story.title))
+    return bool(PRIVATE_RE.search(story.title))
 
 
 # Loans, bonds and similar deals are not funds closing
