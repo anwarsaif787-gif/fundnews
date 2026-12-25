@@ -138,8 +138,29 @@ INDIA_RE = re.compile(
 TICKER_RE = re.compile(r'\(\s*[A-Za-z]{2,6}\s*:\s*[A-Za-z0-9.\-]{1,10}\s*\)')
 
 
+# Not private markets: hacks and breaches, company buybacks, Chinese "*ST" restructurings,
+# and bare firm-name pages ("CF Private Equity", "Goldman Sachs Asset Management") that only list data.
+OFFTOPIC_NEWS_RE = re.compile(
+    r'\b(hack(ed|ers?)?|cyber\w*|data breach|ransomware|buybacks?|share repurchase|restructuring investment|bankruptcy|'
+    r'layoffs?|lawsuit|crypto\w*|bitcoin|exchange hack)\b|^\s*\*?ST\s|\bcorporate funds\b', re.I)
+FIRM_PAGE_RE = re.compile(
+    r"^\s*[\w&.,'’-]+(?:\s+[\w&.,'’-]+){0,3}\s+(asset management|private equity|capital|partners|ventures|investments?|"
+    r"group|advisors|advisers|management|fund|holdings|equity)\s*$", re.I)
+# A bare "funds" is a weak sign. Without a tracked firm it needs a fund action next to it.
+FUND_ACTION_RE = re.compile(
+    r'\b(new|first|debut|latest|next|flagship|closes?|closed|raises?|raised|launch\w*|targets?|commits?|committed|backs?|'
+    r'final|hard cap|oversubscribed)\b.{0,60}\bfunds?\b|\bfunds?\b.{0,25}\b(close|closes|closed|final|target|hard cap)\b', re.I)
+STRONG_PRIVATE_RE = re.compile(
+    r'\b(private[- ]equity|private[- ]credit|private[- ]debt|private markets?|private capital|buyouts?|take-?privates?|lbos?|'
+    r'venture capital|growth (?:equity|capital)|secondar(?:y|ies)|continuation (?:fund|vehicle)s?|gp-led|gp stakes?|co-?invest\w*|'
+    r'limited partners?|general partners?|fund-?raising|fundrais\w*|fund-of-funds|dry powder|carried interest|'
+    r'hedge funds?|direct lending|pension funds?|sovereign wealth|family offices?|pe firms?|pe-backed|sponsor-backed)\b', re.I)
+
+
 def is_noise(title):
     head = tidy(title, '')[0]
+    if OFFTOPIC_NEWS_RE.search(head) or FIRM_PAGE_RE.match(head):
+        return True
     if INDIA_RE.search(head):
         return True
     if TICKER_RE.search(head) and not FUNDWORD_RE.search(head):
@@ -220,7 +241,11 @@ def is_relevant(story):
     if CORP_RE.search(story.title) and not FUNDISH_RE.search(story.title):
         return False
     # Private markets only: the story must name a tracked firm or use private-markets words.
-    return bool(story.firms.all() or PRIVATE_RE.search(story.title))
+    if story.firms.all():
+        return True
+    if not PRIVATE_RE.search(story.title):
+        return False
+    return bool(STRONG_PRIVATE_RE.search(story.title) or FUND_ACTION_RE.search(story.title))
 
 
 # Loans, bonds and similar deals are not funds closing
