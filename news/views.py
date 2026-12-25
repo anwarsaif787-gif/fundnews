@@ -566,39 +566,57 @@ def top_score(s, now):
     return s.article_count * 12 + size + startup_round - age_hours * 0.7 + (0 if s.blurb_basic else 4)
 
 
-def _top_candidates(recent, now):
+def _day(s):
+    return timezone.localtime(s.published).date()
+
+
+def _topic_stories(recent, now):
     return [s for s in recent if s.category_id and s.category and s.category.name in TOP_TOPICS
-            and now - s.published <= timedelta(hours=TOP_HOURS)]
+            and now - s.published <= timedelta(hours=168)]
+
+
+def _top_candidates(recent, now):
+    """Fundraising, LPs and Deals stories of the newest day that has at least three of them
+    (today when it has enough, otherwise the day before ...). The top story comes from this one day."""
+    topic = _topic_stories(recent, now)
+    for day in sorted({_day(s) for s in topic}, reverse=True):
+        found = [s for s in topic if _day(s) == day]
+        if len(found) >= 3:
+            return found
+    return topic
 
 
 def top_headlines(pool, recent, now, lead):
-    """The five Top headlines: Fundraising, LPs and Deals stories of the last three days, ranked by
-    number of publishers and by fund size. At most three from one topic."""
+    """The five Top headlines: first the stories of the same day as the top story, ranked by number of
+    publishers and by fund size. Older days only fill what that day cannot. At most four per topic."""
     taken = {lead.id} if lead else set()
+    lead_day = _day(lead) if lead else None
+    topic = _topic_stories(recent, now)
+    ordered = sorted(topic, key=lambda x: (_day(x) == lead_day, top_score(x, now)), reverse=True)
     chosen, per_topic = [], {}
-    for s in sorted(_top_candidates(recent, now), key=lambda x: top_score(x, now), reverse=True):
+    for s in ordered:
         if len(chosen) >= 5:
             break
         name = s.category.name
-        if s.id in taken or per_topic.get(name, 0) >= 3:
+        if s.id in taken or per_topic.get(name, 0) >= 4:
             continue
         chosen.append(s)
         taken.add(s.id)
         per_topic[name] = per_topic.get(name, 0) + 1
-    if len(chosen) < 5:  # quiet days: any recent fund news, then anything
-        for s in sorted(recent, key=lambda x: top_score(x, now), reverse=True):
+    if len(chosen) < 5:  # quiet days: other recent news
+        for s in sorted([x for x in recent if now - x.published <= timedelta(hours=168)] or recent,
+                        key=lambda x: top_score(x, now), reverse=True):
             if len(chosen) >= 5:
                 break
             if s.id not in taken:
                 chosen.append(s)
                 taken.add(s.id)
-    return sorted(chosen, key=lambda x: top_score(x, now), reverse=True)
+    return sorted(chosen, key=lambda x: (_day(x) == lead_day, top_score(x, now)), reverse=True)
 
 
 def lead_candidates(today_pool, pool, recent, now):
-    """The top story is the best-ranked Fundraising, LPs or Deals story of the last three days."""
-    found = _top_candidates(recent, now)
-    return found or today_pool or pool or recent
+    """The top story: the best story (most publishers, biggest fund size) of the newest day."""
+    return _top_candidates(recent, now) or today_pool or pool or recent
 
 
 def _latest_feed(recent, shown):
