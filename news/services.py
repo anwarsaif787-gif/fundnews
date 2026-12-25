@@ -70,6 +70,8 @@ NOISE_RE = re.compile(
     r'|\b(daily|weekly|morning|evening)\s+(roundup|round-up|digest|briefing|wrap)\b|\bnews and updates\b'
     r'|\b(startup\s+)?ecosystem\s+profile\b|\bprofile\s+20\d\d\b'
     r'|\b(company|startup|investor)\s+profile\b|\bfunding\s*(&|and)\s*investors\b'
+    r'|\bportfolio,\s*(funding\s+)?rounds\b|\brounds\s*(&|and)\s*team\b|\b(investor|fund|company)\s+portfolio\b.{0,40}\bteam\b'
+    r'|\b(fund|market|investor|vendor)\s+landscape\s*$|\bmarket\s+map\b|^[^:]{0,50}\b(round-?up|outlook|trends?)\s*:'
     r'|^\s*latest\s+.{3,60}\bnews\s*\||(\|[^|]*){3,}'
     r'|^\s*(all\s+)?(the\s+)?latest\s+.{2,60}\bnews\b(\s+and\s+(analysis|updates|insights))?'
     r'|\b(news|updates)\s+and\s+analysis\s+(from|on|about)\b|^\s*all\s+(the\s+)?news\b', re.I)
