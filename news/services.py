@@ -71,6 +71,7 @@ NOISE_RE = re.compile(
     r'|\b(startup\s+)?ecosystem\s+profile\b|\bprofile\s+20\d\d\b'
     r'|\b(company|startup|investor)\s+profile\b|\bfunding\s*(&|and)\s*investors\b'
     r'|\bportfolio,\s*(funding\s+)?rounds\b|\brounds\s*(&|and)\s*team\b|\b(investor|fund|company)\s+portfolio\b.{0,40}\bteam\b'
+    r'|^\s*investment funds,\s*credit funds\b|^\s*note\s*:|\btotals? may not (sum|add)\b|\bco-investors\s*$|^[^|]*\|[^|]*\|'
     r'|\b(fund|market|investor|vendor)\s+landscape\s*$|\bmarket\s+map\b|^[^:]{0,50}\b(round-?up|outlook|trends?)\s*:'
     r'|\b(startups?|companies|firms|founders|investors)\s+to\s+(watch|know)\b|^\s*\d+\s+.{0,50}\bto\s+(watch|know)\b'
     r'|^\s*latest\s+.{3,60}\bnews\s*\||(\|[^|]*){3,}'
