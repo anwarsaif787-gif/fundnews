@@ -584,6 +584,24 @@ def top_headlines(pool, recent, now, lead):
     return sorted(chosen, key=lambda s: (0 if s.amount_usd else 1, -key(s)))
 
 
+def lead_candidates(today_pool, pool, recent, now):
+    """Stories the top story is chosen from. It should be fund news (Fundraising, LPs or Deals) that
+    states an amount: today's first, then the newest window's, then the last 48 hours. Only if none
+    exists does it fall back to a story without an amount, and last of all to any story."""
+    def fund_news(items):
+        return [s for s in items if s.category_id and s.category and s.category.name in ('Fundraising', 'LPs', 'Deals')]
+    two_days = [s for s in recent if now - s.published <= timedelta(hours=48)]
+    for items in (today_pool, pool, two_days):
+        found = [s for s in fund_news(items) if s.amount_usd]
+        if found:
+            return found
+    for items in (today_pool, pool, recent):
+        found = fund_news(items)
+        if found:
+            return found
+    return today_pool or pool
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -600,7 +618,7 @@ def home(request):
     # to a story of that day; until the day has a story, the newest day's stories are used.
     today = timezone.localdate(now)
     today_pool = [s for s in recent if timezone.localtime(s.published).date() == today]
-    lead_pool = [s for s in today_pool if s.amount_usd] or today_pool or pool
+    lead_pool = lead_candidates(today_pool, pool, recent, now)
     if len(today_pool) >= 6:
         pool = today_pool
     # A story with a summary is preferred for the top spots.
@@ -626,7 +644,7 @@ def visible_stories(recent, now):
     pool = top_pool(recent, now)
     today = timezone.localdate(now)
     today_pool = [s for s in recent if timezone.localtime(s.published).date() == today]
-    lead_pool = [s for s in today_pool if s.amount_usd] or today_pool or pool
+    lead_pool = lead_candidates(today_pool, pool, recent, now)
     if len(today_pool) >= 6:
         pool = today_pool
     ranked = sorted(lead_pool, key=lambda s: score(s, now) + (0 if s.blurb_basic else 8), reverse=True)[:6]
