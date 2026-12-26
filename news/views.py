@@ -634,12 +634,24 @@ def choose_top(recent, now):
         for x in [c for c in cands if topic(c) == name and c.id not in taken][:n]:
             chosen.append(x)
             taken.add(x.id)
-    for x in cands:  # a quota that cannot be filled: the best remaining story with an amount
-        if len(chosen) >= 5:
-            break
-        if x.id not in taken:
-            chosen.append(x)
-            taken.add(x.id)
+    # A quota that cannot be filled, and quiet days: the box is never left short. Next best, in order:
+    # today's/yesterday's stories with an amount, then three days with an amount, then Fundraising, LPs
+    # or Deals stories without one.
+    three_days = [s for s in recent if now - s.published <= timedelta(hours=72)]
+    pools = [
+        [s for s in fresh if s.amount_usd and topic(s) != 'Service providers'],
+        [s for s in three_days if s.amount_usd and topic(s) != 'Service providers'],
+        [s for s in fresh if topic(s) in FUND_TOPICS],
+        [s for s in three_days if topic(s) in FUND_TOPICS],
+        three_days,
+    ]
+    for pool in pools:
+        for x in sorted(pool, key=rank, reverse=True):
+            if len(chosen) >= 5:
+                break
+            if x.id not in taken:
+                chosen.append(x)
+                taken.add(x.id)
     chosen.sort(key=rank, reverse=True)
     return lead, chosen[:5]
 
