@@ -571,14 +571,22 @@ def _day(s):
 
 
 def _topic_stories(recent, now):
-    return [s for s in recent if s.category_id and s.category and s.category.name in TOP_TOPICS
-            and now - s.published <= timedelta(hours=168)]
+    """Stories of the last week that can be top news: any fund or deal news except Regulation,
+    Service providers and People."""
+    skip = ('Regulation', 'Service providers', 'People')
+    return [s for s in recent if now - s.published <= timedelta(hours=168)
+            and not (s.category_id and s.category and s.category.name in skip)]
+
+
+def _strong(s):
+    """Worth a top spot: reported by two or more publishers, or a deal or fund of $100M or more."""
+    return s.article_count >= 2 or (s.amount_usd or 0) >= 1e8
 
 
 def _top_candidates(recent, now):
-    """Fundraising, LPs and Deals stories of the newest day that has at least three of them
-    (today when it has enough, otherwise the day before ...). The top story comes from this one day."""
-    topic = _topic_stories(recent, now)
+    """Strong stories of the newest day that has at least three of them (today when it has enough,
+    otherwise the day before ...). The top story comes from this one day."""
+    topic = [s for s in _topic_stories(recent, now) if _strong(s)]
     for day in sorted({_day(s) for s in topic}, reverse=True):
         found = [s for s in topic if _day(s) == day]
         if len(found) >= 3:
@@ -587,31 +595,14 @@ def _top_candidates(recent, now):
 
 
 def top_headlines(pool, recent, now, lead):
-    """The five Top headlines: first the stories of the same day as the top story, ranked by number of
-    publishers and by fund size. Older days only fill what that day cannot. At most four per topic."""
+    """The five Top headlines: strong stories of the same day as the top story first, ranked by number of
+    publishers and fund size; older days only fill what that day cannot."""
     taken = {lead.id} if lead else set()
     lead_day = _day(lead) if lead else None
     topic = _topic_stories(recent, now)
-    ordered = sorted(topic, key=lambda x: (_day(x) == lead_day, top_score(x, now)), reverse=True)
-    chosen, per_topic = [], {}
-    for s in ordered:
-        if len(chosen) >= 5:
-            break
-        name = s.category.name
-        if s.id in taken or per_topic.get(name, 0) >= 4:
-            continue
-        chosen.append(s)
-        taken.add(s.id)
-        per_topic[name] = per_topic.get(name, 0) + 1
-    if len(chosen) < 5:  # quiet days: other recent news
-        for s in sorted([x for x in recent if now - x.published <= timedelta(hours=168)] or recent,
-                        key=lambda x: top_score(x, now), reverse=True):
-            if len(chosen) >= 5:
-                break
-            if s.id not in taken:
-                chosen.append(s)
-                taken.add(s.id)
-    return sorted(chosen, key=lambda x: (_day(x) == lead_day, top_score(x, now)), reverse=True)
+    ordered = sorted(topic, key=lambda x: (_strong(x), _day(x) == lead_day, top_score(x, now)), reverse=True)
+    chosen = [s for s in ordered if s.id not in taken][:5]
+    return sorted(chosen, key=lambda x: (_strong(x), _day(x) == lead_day, top_score(x, now)), reverse=True)
 
 
 def lead_candidates(today_pool, pool, recent, now):
