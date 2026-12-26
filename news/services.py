@@ -108,6 +108,7 @@ INDIA_PUBLISHERS = {p.lower() for p in [
     'Tribune India', 'Outlook Business', 'Fortune India', 'Telangana Today', 'The New Indian Express',
     'Storyboard18', 'MediaNama', 'Startup Talky', 'StartupTalky', 'The Print', 'ThePrint', 'Firstpost',
     'News18', 'Devdiscourse', 'The Week', 'Medial Intelligence', 'IndianWeb2', 'Lokmat Times', 'Newsd',
+    'Money Crashers', 'JD Supra', 'Lexology', 'Mondaq', 'National Law Review', 'The National Law Review',
     'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
 ]}
 
@@ -134,8 +135,24 @@ INDIA_RE = re.compile(
 TICKER_RE = re.compile(r'\(\s*[A-Za-z]{2,6}\s*:\s*[A-Za-z0-9.\-]{1,10}\s*\)')
 
 
+# Not private markets: hacks, crypto, buybacks, restructurings of listed companies, guides and holiday pieces,
+# review pages, and data pages that only list a firm ("CF Private Equity", "X investor portfolio, rounds & team").
+OFFTOPIC_NEWS_RE = re.compile(
+    r'\b(hack(ed|ers?)?|cyber\w*|data breach|ransomware|buybacks?|share repurchase|restructuring investment|bankruptcy|'
+    r'layoffs?|lawsuit|crypto\w*|bitcoin|stablecoins?|christmas|holidays?|year in review|guide to|how to|what is|explained|'
+    r'key takeaways|things to know|lessons|pros and cons|is it (worth|legit)|investor portfolio|rounds & team|'
+    r'key contact details|predictions? for 20\d\d|(all|every) the (new )?\w+.{0,40}(launched|raised) in 20\d\d)\b'
+    r'|^\s*\*?ST\s|\bcorporate funds\b|^[\w\s.&\']{3,40}\breview\s*[\u2013\u2014-]', re.I)
+LIST_TITLE_RE = re.compile(r'^[^,.:;]{3,40},[^,.:;]{3,40},[^,.:;]{3,40}$')  # "Private Equity, Estate Planning, Family Businesses"
+FIRM_PAGE_RE = re.compile(
+    r"^\s*[\w&.,'’-]+(?:\s+[\w&.,'’-]+){0,3}\s+(asset management|private equity|capital|partners|ventures|investments?|"
+    r"group|advisors|advisers|management|fund|holdings|equity)\s*$", re.I)
+
+
 def is_noise(title):
     head = tidy(title, '')[0]
+    if OFFTOPIC_NEWS_RE.search(head) or FIRM_PAGE_RE.match(head) or LIST_TITLE_RE.match(head):
+        return True
     if INDIA_RE.search(head):
         return True
     if TICKER_RE.search(head) and not FUNDWORD_RE.search(head):

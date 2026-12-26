@@ -598,46 +598,50 @@ def story_rank(s):
     return s.article_count * 10 + size
 
 
+TOP_QUOTA = (('Fundraising', 2), ('LPs', 1), ('Deals', 1), ('Regulation', 1))  # the five Top headlines
+
+
 def choose_top(recent, now):
-    """Top story and the five Top headlines, all from ONE date: today's (site date) when any story
-    has it, otherwise the newest date that has stories. Fundraising, LPs and Deals stories come first,
-    then other stories of that date; inside each group the stories with the most publishers and the
-    biggest amounts come first. Spots that date cannot fill are taken from the day before."""
+    """Top story and the five Top headlines.
+    Top headlines: 2 Fundraising, 1 LPs, 1 Deals, 1 Regulation, each with a money amount ($5M, $1.2B ...),
+    from today and yesterday only (the site's dates), ranked by number of publishers and amount.
+    Top story: the best story of today (most publishers, biggest amount); of yesterday only when today
+    has none."""
     if not recent:
         return None, []
+    today = timezone.localdate(now)
+    fresh_days = {today, today - timedelta(days=1)}
+
     def day_of(s):
         return timezone.localtime(s.published).date()
-    today = timezone.localdate(now)
-    days = sorted({day_of(s) for s in recent if day_of(s) <= today}, reverse=True) or [today]
-    skip = ('Regulation', 'Service providers', 'People')
 
-    def on_day(d):
-        return [s for s in recent if day_of(s) == d and not (s.category_id and s.category and s.category.name in skip)]
+    fresh = [s for s in recent if day_of(s) in fresh_days]
+    names = [n for n, _ in TOP_QUOTA]
+    topic = lambda s: s.category.name if s.category_id and s.category else None
+    rank = lambda s: (day_of(s) == today, story_rank(s), s.published)
 
-    def is_fund(s):
-        return bool(s.category_id and s.category and s.category.name in FUND_TOPICS)
-
-    key = lambda s: (is_fund(s), story_rank(s), s.published)
-    first = on_day(days[0]) or recent
-    lead = max(first, key=key)
+    # The top story: a Fundraising, LPs or Deals story of today with an amount; then today's best of anything
+    todays = [s for s in fresh if day_of(s) == today and not (topic(s) in ('Regulation', 'Service providers'))]
+    lead_pool = ([s for s in todays if s.amount_usd and topic(s) in FUND_TOPICS] or [s for s in todays if s.amount_usd]
+                 or todays or [s for s in fresh if s.amount_usd and topic(s) in FUND_TOPICS] or fresh or recent)
+    lead = max(lead_pool, key=lambda s: (story_rank(s), s.published))
     taken = {lead.id}
+
+    cands = [s for s in fresh if topic(s) in names and s.amount_usd and s.id not in taken]
+    cands.sort(key=rank, reverse=True)
     chosen = []
-    for name, n in TOP_MIX:
-        picks = sorted([x for x in first if x.id not in taken and x.category_id and x.category and x.category.name == name],
-                       key=key, reverse=True)[:n]
-        for x in picks:
+    for name, n in TOP_QUOTA:
+        for x in [c for c in cands if topic(c) == name and c.id not in taken][:n]:
             chosen.append(x)
             taken.add(x.id)
-    total = sum(n for _, n in TOP_MIX)
-    for rest in [first] + [on_day(d) for d in days[1:3]]:
-        for x in sorted(rest, key=key, reverse=True):
-            if len(chosen) >= total:
-                break
-            if x.id not in taken:
-                chosen.append(x)
-                taken.add(x.id)
-    chosen.sort(key=lambda x: (day_of(x) != days[0], -story_rank(x)))
-    return lead, chosen
+    for x in cands:  # a quota that cannot be filled: the best remaining story with an amount
+        if len(chosen) >= 5:
+            break
+        if x.id not in taken:
+            chosen.append(x)
+            taken.add(x.id)
+    chosen.sort(key=rank, reverse=True)
+    return lead, chosen[:5]
 
 
 def home(request):
