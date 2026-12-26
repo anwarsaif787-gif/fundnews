@@ -29,7 +29,7 @@ from .models import Article, Category, Event, Firm, Market, Source, Story, Subsc
 from .summaries import fetch_article_text, fetch_description, probe
 from . import ai
 from .services import (FIRST_CLOSE_RE, MAX_CLOSE_USD, ROUND_RE, is_final_close, close_fund_name, close_manager,
-                       format_usd, is_fund_close, is_relevant, keyword_match, load_context, process_article, tidy, tokens, GENERIC)
+                       format_usd, is_fund_close, is_relevant, keyword_match, looks_like_news, load_context, process_article, tidy, tokens, GENERIC)
 
 
 # ---------- helpers ----------
@@ -548,85 +548,78 @@ def top_pool(recent, now):
     return recent
 
 
-TOP_MIX = (('Fundraising', 3), ('LPs', 1), ('Deals', 1))  # the five Top headlines: 3 + 1 + 1
+TOP_TOPICS = ('Fundraising', 'LPs', 'Deals')
+TOP_HOURS = 72  # top news comes from the last three days
+
+
+def top_score(s, now):
+    """More publishers and bigger fund sizes rank higher ($1B, $3B, $5B ... each adds more).
+    Newer is a small plus, so the top still changes as new stories arrive."""
+    age_hours = max((now - s.published).total_seconds() / 3600, 0)
+    amount = s.amount_usd or 0
+    size = 0
+    if amount >= 1e9:
+        size = 30 + min(amount / 1e9, 10) * 4   # $1B = 34, $5B = 50, $10B or more = 70
+    elif amount >= 1e8:
+        size = 6
+    startup_round = -15 if ROUND_RE.search(s.title) else 0
+    return s.article_count * 12 + size + startup_round - (age_hours * 0.7 if age_hours <= 24 else 17 + (age_hours - 24) * 3) + (0 if s.blurb_basic else 4)
+
+
+def _day(s):
+    return timezone.localtime(s.published).date()
+
+
+def _topic_stories(recent, now):
+    """Stories of the last week that can be top news: any fund or deal news except Regulation,
+    Service providers and People."""
+    skip = ('Regulation', 'Service providers', 'People')
+    return [s for s in recent if now - s.published <= timedelta(hours=168)
+            and not (s.category_id and s.category and s.category.name in skip)]
+
+
+def _strong(s):
+    """Worth a top spot: reported by two or more publishers, or a deal or fund of $100M or more."""
+    return s.article_count >= 2 or (s.amount_usd or 0) >= 1e8
+
+
+def _same_day(recent, now):
+    """Stories of today's date (India), best first: strong ones (2+ publishers or $100M+), then
+    Fundraising / LPs / Deals stories, then the rest; inside each group by publishers and fund size.
+    Only when today has no story at all, the newest day is used."""
+    topic = _topic_stories(recent, now)
+    today = timezone.localdate(now)
+    day = today if any(_day(s) == today for s in topic) else max((_day(s) for s in topic), default=today)
+    found = [s for s in topic if _day(s) == day]
+    found.sort(key=lambda x: (_strong(x), bool(x.category_id and x.category and x.category.name in TOP_TOPICS),
+                              top_score(x, now)), reverse=True)
+    return found
+
+
+def _top_candidates(recent, now):
+    return _same_day(recent, now)
 
 
 def top_headlines(pool, recent, now, lead):
-    """Top headlines: three Fundraising stories, one LPs story and one Deals story. Each is the
-    best of its topic in the newest window, then from older stories if that is not enough.
-    Any spot still empty is filled by the best remaining story."""
-    def key(s):
-        return score(s, now) + (0 if s.blurb_basic else 8)
-
+    """The five Top headlines: today's stories only."""
     taken = {lead.id} if lead else set()
-    chosen = []
-    # Stories that state an amount ($4.0B, $162M...) come first; the rest only fill what is left.
-    two_days = [s for s in recent if now - s.published <= timedelta(hours=48)]
-    with_amount = [s for s in pool if s.amount_usd]
-    with_amount_48 = [s for s in two_days if s.amount_usd]
-    for name, n in TOP_MIX:
-        got = 0
-        for source in (with_amount, with_amount_48, pool, recent):
-            for s in sorted(source, key=key, reverse=True):
-                if got >= n:
-                    break
-                if s.id not in taken and s.category_id and s.category and s.category.name == name:
-                    chosen.append(s)
-                    taken.add(s.id)
-                    got += 1
-    total = sum(n for _, n in TOP_MIX)
-    for s in sorted(with_amount + with_amount_48 + pool, key=key, reverse=True):
-        if len(chosen) >= total:
-            break
-        if s.id not in taken:
-            chosen.append(s)
-            taken.add(s.id)
-    return sorted(chosen, key=lambda s: (0 if s.amount_usd else 1, -key(s)))
+    return [s for s in _same_day(recent, now) if s.id not in taken][:5]
 
 
-FUND_TOPICS = ('Fundraising', 'LPs', 'Deals')
+def lead_candidates(today_pool, pool, recent, now):
+    """The top story: the best story (most publishers, biggest fund size) of the newest day."""
+    return _top_candidates(recent, now) or recent
 
 
-def story_rank(s):
-    """More publishers and bigger money rank higher: 10 points per publisher, plus 30 / 20 / 10 / 5 points
-    for an amount of $10B+, $1B+, $100M+ or any amount."""
-    amount = s.amount_usd or 0
-    size = 30 if amount >= 10e9 else 20 if amount >= 1e9 else 10 if amount >= 1e8 else 5 if amount > 0 else 0
-    return s.article_count * 10 + size
-
-
-def choose_top(recent, now):
-    """Top story and Top headlines. Only Fundraising, LPs and Deals stories, all from the same date:
-    today's (site date) if it has any, otherwise the newest date that has some. Within that date the
-    stories with the most publishers and the biggest amounts come first. Spots the date cannot fill
-    are taken from the days before it."""
-    fund = [s for s in recent if s.category_id and s.category and s.category.name in FUND_TOPICS]
-    if not fund:
-        return None, [], recent
-    def day_of(s):
-        return timezone.localtime(s.published).date()
-    days = sorted({day_of(s) for s in fund}, reverse=True)
-    today = timezone.localdate(now)
-    days = [d for d in days if d <= today] or days
-    first = [s for s in fund if day_of(s) == days[0]]
-    key = lambda s: (story_rank(s), s.published)
-    lead = max(first, key=key)
-    taken = {lead.id}
-    chosen = []
-    for name, n in TOP_MIX:
-        for s in sorted([x for x in first if x.category.name == name and x.id not in taken], key=key, reverse=True)[:n]:
-            chosen.append(s)
-            taken.add(s.id)
-    total = sum(n for _, n in TOP_MIX)
-    for rest in [first] + [[s for s in fund if day_of(s) == d] for d in days[1:3]]:
-        for s in sorted(rest, key=key, reverse=True):
-            if len(chosen) >= total:
-                break
-            if s.id not in taken:
-                chosen.append(s)
-                taken.add(s.id)
-    chosen.sort(key=lambda s: (day_of(s) != days[0], -story_rank(s)))
-    return lead, chosen, first
+def _latest_feed(recent, shown):
+    """The Latest list: stories that report an event first; if there are fewer than 30,
+    the other relevant stories fill the rest so the list is never short."""
+    rest = [s for s in recent if s.id not in shown]
+    news = [s for s in rest if looks_like_news(s)]
+    if len(news) < 30:
+        news += [s for s in rest if s not in news][:30 - len(news)]
+        news.sort(key=lambda s: s.published, reverse=True)
+    return news[:30]
 
 
 def home(request):
@@ -640,12 +633,23 @@ def home(request):
 
     now = timezone.now()
     recent = cached('recent', recent_stories)
-    lead, top, _ = choose_top(recent, now)
+    pool = top_pool(recent, now)
+    # The top story is from today's date (the site's local date). When a new day starts it changes
+    # to a story of that day; until the day has a story, the newest day's stories are used.
+    today = timezone.localdate(now)
+    today_pool = [s for s in recent if timezone.localtime(s.published).date() == today]
+    lead_pool = lead_candidates(today_pool, pool, recent, now)
+    if len(today_pool) >= 6:
+        pool = today_pool
+    # A story with a summary is preferred for the top spots.
+    ranked = lead_pool[:6]
+    lead = ranked[0] if ranked else None
     if lead:
         lead.title_html = lead_title_html(lead)
+    top = top_headlines(pool, recent, now, lead)
     ranked = ([lead] if lead else []) + top
     shown = {s.id for s in ranked}
-    feed = [s for s in recent if s.id not in shown][:30]
+    feed = _latest_feed(recent, shown)
 
     sections = cached('sections', lambda: build_sections(recent))
 
@@ -657,10 +661,18 @@ def home(request):
 
 def visible_stories(recent, now):
     """Every story the home page shows (top story, Top headlines, topic lists, latest feed), in order."""
-    lead, top, _ = choose_top(recent, now)
+    pool = top_pool(recent, now)
+    today = timezone.localdate(now)
+    today_pool = [s for s in recent if timezone.localtime(s.published).date() == today]
+    lead_pool = lead_candidates(today_pool, pool, recent, now)
+    if len(today_pool) >= 6:
+        pool = today_pool
+    ranked = lead_pool[:6]
+    lead = ranked[0] if ranked else None
+    top = top_headlines(pool, recent, now, lead)
     first = ([lead] if lead else []) + top
     shown = {s.id for s in first}
-    feed = [s for s in recent if s.id not in shown][:30]
+    feed = _latest_feed(recent, shown)
     sections = build_sections(recent)
     out, seen = [], set()
     for st in first + [x for sec in sections for x in sec['stories']] + feed:
