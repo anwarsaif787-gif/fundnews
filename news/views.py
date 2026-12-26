@@ -583,33 +583,32 @@ def _strong(s):
     return s.article_count >= 2 or (s.amount_usd or 0) >= 1e8
 
 
-def _fresh_strong(recent, now):
-    """Strong stories (2+ publishers or $100M+) from the last 24 hours; if there are fewer than six,
-    the last 48 hours, then 72. Weak stories (one publisher, no amount) never take a top spot."""
-    topic = [s for s in _topic_stories(recent, now) if _strong(s)]
-    found = []
-    for hours in (24, 48, 72):
-        found = [s for s in topic if now - s.published <= timedelta(hours=hours)]
-        if len(found) >= 6:
-            break
+def _same_day(recent, now):
+    """Stories of today's date (India), best first: strong ones (2+ publishers or $100M+), then
+    Fundraising / LPs / Deals stories, then the rest; inside each group by publishers and fund size.
+    Only when today has no story at all, the newest day is used."""
+    topic = _topic_stories(recent, now)
+    today = timezone.localdate(now)
+    day = today if any(_day(s) == today for s in topic) else max((_day(s) for s in topic), default=today)
+    found = [s for s in topic if _day(s) == day]
+    found.sort(key=lambda x: (_strong(x), bool(x.category_id and x.category and x.category.name in TOP_TOPICS),
+                              top_score(x, now)), reverse=True)
     return found
 
 
 def _top_candidates(recent, now):
-    return _fresh_strong(recent, now)
+    return _same_day(recent, now)
 
 
 def top_headlines(pool, recent, now, lead):
-    """The five Top headlines: the freshest strong stories, ranked by publishers and fund size."""
+    """The five Top headlines: today's stories only."""
     taken = {lead.id} if lead else set()
-    found = [s for s in _fresh_strong(recent, now) if s.id not in taken]
-    found.sort(key=lambda x: top_score(x, now), reverse=True)
-    return found[:5]
+    return [s for s in _same_day(recent, now) if s.id not in taken][:5]
 
 
 def lead_candidates(today_pool, pool, recent, now):
     """The top story: the best story (most publishers, biggest fund size) of the newest day."""
-    return _top_candidates(recent, now) or [s for s in recent if _strong(s)] or recent
+    return _top_candidates(recent, now) or recent
 
 
 def _latest_feed(recent, shown):
@@ -643,7 +642,7 @@ def home(request):
     if len(today_pool) >= 6:
         pool = today_pool
     # A story with a summary is preferred for the top spots.
-    ranked = sorted(lead_pool, key=lambda s: top_score(s, now), reverse=True)[:6]
+    ranked = lead_pool[:6]
     lead = ranked[0] if ranked else None
     if lead:
         lead.title_html = lead_title_html(lead)
@@ -668,7 +667,7 @@ def visible_stories(recent, now):
     lead_pool = lead_candidates(today_pool, pool, recent, now)
     if len(today_pool) >= 6:
         pool = today_pool
-    ranked = sorted(lead_pool, key=lambda s: top_score(s, now), reverse=True)[:6]
+    ranked = lead_pool[:6]
     lead = ranked[0] if ranked else None
     top = top_headlines(pool, recent, now, lead)
     first = ([lead] if lead else []) + top
