@@ -4,6 +4,7 @@
   {% if mode == 'home' and lead %}
   <section class="hero" aria-label="Top story">
     <article class="lead">
+      {% if quiet_date %}<p class="quiet-note">No new fund news yet today. Showing the latest, from {{ quiet_date|date:"j M" }}.</p>{% endif %}
       <p class="lead-meta">
         {% if lead.category %}<span class="tag tag-dark">{{ lead.category.name }}</span>{% endif %}
         <span>{{ lead.publisher }}, {{ lead.published|date:"j M Y" }}</span>

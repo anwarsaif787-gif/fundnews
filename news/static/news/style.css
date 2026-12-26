@@ -673,3 +673,5 @@ body.daily-open { overflow: hidden; }
   .daily-ledger { border-left: 0; border-top: 2px solid #111; padding: 18px 0 0; }
   .daily-card.is-pop { padding: 40px 20px 24px; }
 }
+
+.quiet-note { margin: 0 0 10px; font-size: .9rem; color: var(--muted, #6b6558); font-style: italic; }
