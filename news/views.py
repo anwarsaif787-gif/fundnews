@@ -563,7 +563,7 @@ def top_score(s, now):
     elif amount >= 1e8:
         size = 6
     startup_round = -15 if ROUND_RE.search(s.title) else 0
-    return s.article_count * 12 + size + startup_round - age_hours * 0.7 + (0 if s.blurb_basic else 4)
+    return s.article_count * 12 + size + startup_round - (age_hours * 0.7 if age_hours <= 24 else 17 + (age_hours - 24) * 3) + (0 if s.blurb_basic else 4)
 
 
 def _day(s):
@@ -583,36 +583,33 @@ def _strong(s):
     return s.article_count >= 2 or (s.amount_usd or 0) >= 1e8
 
 
-def _top_day(recent, now):
-    """The day of the top news: today (India date). Only when today has no story at all, the newest day."""
-    topic = _topic_stories(recent, now)
-    today = timezone.localdate(now)
-    if any(_day(s) == today for s in topic):
-        return today
-    return max((_day(s) for s in topic), default=today)
+def _fresh_strong(recent, now):
+    """Strong stories (2+ publishers or $100M+) from the last 24 hours; if there are fewer than six,
+    the last 48 hours, then 72. Weak stories (one publisher, no amount) never take a top spot."""
+    topic = [s for s in _topic_stories(recent, now) if _strong(s)]
+    found = []
+    for hours in (24, 48, 72):
+        found = [s for s in topic if now - s.published <= timedelta(hours=hours)]
+        if len(found) >= 6:
+            break
+    return found
 
 
 def _top_candidates(recent, now):
-    """Today's stories, strong ones (2+ publishers or $100M+) first. The top story is always from today."""
-    day = _top_day(recent, now)
-    todays = [s for s in _topic_stories(recent, now) if _day(s) == day]
-    strong = [s for s in todays if _strong(s)]
-    return strong or todays
+    return _fresh_strong(recent, now)
 
 
 def top_headlines(pool, recent, now, lead):
-    """The five Top headlines: today's stories only, ranked by number of publishers and fund size
-    (strong ones first). Nothing from earlier days."""
+    """The five Top headlines: the freshest strong stories, ranked by publishers and fund size."""
     taken = {lead.id} if lead else set()
-    day = _top_day(recent, now)
-    todays = [s for s in _topic_stories(recent, now) if _day(s) == day and s.id not in taken]
-    todays.sort(key=lambda x: (_strong(x), top_score(x, now)), reverse=True)
-    return todays[:5]
+    found = [s for s in _fresh_strong(recent, now) if s.id not in taken]
+    found.sort(key=lambda x: top_score(x, now), reverse=True)
+    return found[:5]
 
 
 def lead_candidates(today_pool, pool, recent, now):
     """The top story: the best story (most publishers, biggest fund size) of the newest day."""
-    return _top_candidates(recent, now) or today_pool or pool or recent
+    return _top_candidates(recent, now) or [s for s in recent if _strong(s)] or recent
 
 
 def _latest_feed(recent, shown):

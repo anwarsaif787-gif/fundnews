@@ -112,7 +112,7 @@ INDIA_PUBLISHERS = {p.lower() for p in [
     'Tribune India', 'Outlook Business', 'Fortune India', 'Telangana Today', 'The New Indian Express',
     'Storyboard18', 'MediaNama', 'Startup Talky', 'StartupTalky', 'The Print', 'ThePrint', 'Firstpost',
     'News18', 'Devdiscourse', 'The Week', 'Medial Intelligence', 'IndianWeb2', 'Lokmat Times', 'Newsd',
-    'JD Supra', 'Lexology', 'Mondaq', 'National Law Review', 'The National Law Review', 'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
+    'Money Crashers', 'JD Supra', 'Lexology', 'Mondaq', 'National Law Review', 'The National Law Review', 'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
 ]}
 
 
@@ -142,6 +142,7 @@ TICKER_RE = re.compile(r'\(\s*[A-Za-z]{2,6}\s*:\s*[A-Za-z0-9.\-]{1,10}\s*\)')
 # and bare firm-name pages ("CF Private Equity", "Goldman Sachs Asset Management") that only list data.
 OFFTOPIC_NEWS_RE = re.compile(
     r'\b(hack(ed|ers?)?|cyber\w*|data breach|ransomware|buybacks?|share repurchase|restructuring investment|bankruptcy|'
+    r'^[\w\s.&\']{3,40}\breview\s*[\u2013\u2014-]|\bpros and cons\b|\bis it (worth|legit)\b|\bfees?\s*&\s*(slow|minimum)|'
     r'christmas|holidays?|year in review|guide to|how to|what is|explained|key takeaways|things to know|lessons|'
     r'(all|every) the (new )?\w+.{0,40}(launched|raised) in 20\d\d|predictions? for 20\d\d|'
     r'layoffs?|lawsuit|crypto\w*|bitcoin|exchange hack)\b|^\s*\*?ST\s|\bcorporate funds\b', re.I)
