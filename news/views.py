@@ -656,7 +656,7 @@ def home(request):
         lead.title_html = lead_title_html(lead)
     ranked = ([lead] if lead else []) + top
     shown = {s.id for s in ranked}
-    feed = [s for s in recent if s.id not in shown][:30]
+    feed = sorted(recent, key=lambda s: s.published, reverse=True)[:30]  # every story, newest first
 
     sections = cached('sections', lambda: build_sections(recent))
 
@@ -674,7 +674,7 @@ def visible_stories(recent, now):
     lead, top = choose_top(recent, now)
     first = ([lead] if lead else []) + top
     shown = {s.id for s in first}
-    feed = [s for s in recent if s.id not in shown][:30]
+    feed = sorted(recent, key=lambda s: s.published, reverse=True)[:30]  # every story, newest first
     sections = build_sections(recent)
     out, seen = [], set()
     for st in first + [x for sec in sections for x in sec['stories']] + feed:

@@ -206,13 +206,7 @@ def is_relevant(story):
     if not story.firms.all():
         if OFFTOPIC_RE.search(story.title) and not FUNDWORD_RE.search(story.title):
             return False
-        cat = story.category.name if story.category_id else ''
-        if cat == 'Fundraising' and not FUNDWORD_RE.search(story.title):
-            return False
-        if STARTUP_ROUND_RE.search(story.title):
-            return False
-        if SMALL_RAISE_RE.search(story.title) and not FUNDWORD_RE.search(story.title):
-            return False
+        # Startup funding rounds and small raises are shown too (they used to be hidden).
     if CORP_RE.search(story.title) and not FUNDISH_RE.search(story.title):
         return False
     # Private markets only: the story must name a tracked firm or use private-markets words.
