@@ -70,10 +70,6 @@ NOISE_RE = re.compile(
     r'|\b(daily|weekly|morning|evening)\s+(roundup|round-up|digest|briefing|wrap)\b|\bnews and updates\b'
     r'|\b(startup\s+)?ecosystem\s+profile\b|\bprofile\s+20\d\d\b'
     r'|\b(company|startup|investor)\s+profile\b|\bfunding\s*(&|and)\s*investors\b'
-    r'|\bportfolio,\s*(funding\s+)?rounds\b|\brounds\s*(&|and)\s*team\b|\b(investor|fund|company)\s+portfolio\b.{0,40}\bteam\b'
-    r'|^\s*investment funds,\s*credit funds\b|^\s*note\s*:|\btotals? may not (sum|add)\b|\bco-investors\s*$|^[^|]*\|[^|]*\|'
-    r'|\b(fund|market|investor|vendor)\s+landscape\s*$|\bmarket\s+map\b|^[^:]{0,50}\b(round-?up|outlook|trends?)\s*:'
-    r'|\b(startups?|companies|firms|founders|investors)\s+to\s+(watch|know)\b|^\s*\d+\s+.{0,50}\bto\s+(watch|know)\b'
     r'|^\s*latest\s+.{3,60}\bnews\s*\||(\|[^|]*){3,}'
     r'|^\s*(all\s+)?(the\s+)?latest\s+.{2,60}\bnews\b(\s+and\s+(analysis|updates|insights))?'
     r'|\b(news|updates)\s+and\s+analysis\s+(from|on|about)\b|^\s*all\s+(the\s+)?news\b', re.I)
@@ -112,7 +108,7 @@ INDIA_PUBLISHERS = {p.lower() for p in [
     'Tribune India', 'Outlook Business', 'Fortune India', 'Telangana Today', 'The New Indian Express',
     'Storyboard18', 'MediaNama', 'Startup Talky', 'StartupTalky', 'The Print', 'ThePrint', 'Firstpost',
     'News18', 'Devdiscourse', 'The Week', 'Medial Intelligence', 'IndianWeb2', 'Lokmat Times', 'Newsd',
-    'Money Crashers', 'JD Supra', 'Lexology', 'Mondaq', 'National Law Review', 'The National Law Review', 'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
+    'Business Insider India', 'Techcircle', 'TechCircle', 'ET Retail', 'ETBrandEquity', 'The Tribune',
 ]}
 
 
@@ -138,33 +134,8 @@ INDIA_RE = re.compile(
 TICKER_RE = re.compile(r'\(\s*[A-Za-z]{2,6}\s*:\s*[A-Za-z0-9.\-]{1,10}\s*\)')
 
 
-# Not private markets: hacks and breaches, company buybacks, Chinese "*ST" restructurings,
-# and bare firm-name pages ("CF Private Equity", "Goldman Sachs Asset Management") that only list data.
-OFFTOPIC_NEWS_RE = re.compile(
-    r'\b(hack(ed|ers?)?|cyber\w*|data breach|ransomware|buybacks?|share repurchase|restructuring investment|bankruptcy|'
-    r'^[\w\s.&\']{3,40}\breview\s*[\u2013\u2014-]|\bpros and cons\b|\bis it (worth|legit)\b|\bfees?\s*&\s*(slow|minimum)|'
-    r'christmas|holidays?|year in review|guide to|how to|what is|explained|key takeaways|things to know|lessons|'
-    r'(all|every) the (new )?\w+.{0,40}(launched|raised) in 20\d\d|predictions? for 20\d\d|'
-    r'layoffs?|lawsuit|crypto\w*|bitcoin|exchange hack)\b|^\s*\*?ST\s|\bcorporate funds\b', re.I)
-LIST_TITLE_RE = re.compile(r'^[^,.:;]{3,40},[^,.:;]{3,40},[^,.:;]{3,40}$')  # "Private Equity, Estate Planning, Family Businesses"
-FIRM_PAGE_RE = re.compile(
-    r"^\s*[\w&.,'’-]+(?:\s+[\w&.,'’-]+){0,3}\s+(asset management|private equity|capital|partners|ventures|investments?|"
-    r"group|advisors|advisers|management|fund|holdings|equity)\s*$", re.I)
-# A bare "funds" is a weak sign. Without a tracked firm it needs a fund action next to it.
-FUND_ACTION_RE = re.compile(
-    r'\b(new|first|debut|latest|next|flagship|closes?|closed|raises?|raised|launch\w*|targets?|commits?|committed|backs?|'
-    r'final|hard cap|oversubscribed)\b.{0,60}\bfunds?\b|\bfunds?\b.{0,25}\b(close|closes|closed|final|target|hard cap)\b', re.I)
-STRONG_PRIVATE_RE = re.compile(
-    r'\b(private[- ]equity|private[- ]credit|private[- ]debt|private markets?|private capital|buyouts?|take-?privates?|lbos?|'
-    r'venture capital|growth (?:equity|capital)|secondar(?:y|ies)|continuation (?:fund|vehicle)s?|gp-led|gp stakes?|co-?invest\w*|'
-    r'limited partners?|general partners?|fund-?raising|fundrais\w*|fund-of-funds|dry powder|carried interest|'
-    r'hedge funds?|direct lending|pension funds?|sovereign wealth|family offices?|pe firms?|pe-backed|sponsor-backed)\b', re.I)
-
-
 def is_noise(title):
     head = tidy(title, '')[0]
-    if OFFTOPIC_NEWS_RE.search(head) or FIRM_PAGE_RE.match(head) or LIST_TITLE_RE.match(head):
-        return True
     if INDIA_RE.search(head):
         return True
     if TICKER_RE.search(head) and not FUNDWORD_RE.search(head):
@@ -226,27 +197,6 @@ PRIVATE_RE = re.compile(
     r'real estate (?:investors?|investments?|assets?))\b', re.I)
 
 
-# A headline that reports something happening: a verb like raises, closes, buys, names ...
-NEWS_ACTION_RE = re.compile(
-    r'\b(rais(?:es|ed|ing)|clos(?:es|ed|ing)|launch(?:es|ed|ing)|acquir(?:es|ed|ing)|acquisition|buy(?:s|ing)?|bought|'
-    r'tak(?:es|ing)|took|hir(?:es|ed|ing)|nam(?:es|ed|ing)|appoint(?:s|ed|ing)|commit(?:s|ted|ting)?|back(?:s|ed|ing)|'
-    r'sell(?:s|ing)?|sold|agree(?:s|d)?|complet(?:es|ed|ing)|secur(?:es|ed|ing)|target(?:s|ed|ing)|exit(?:s|ed|ing)|'
-    r'invest(?:s|ed|ing)|anchor(?:s|ed|ing)|sign(?:s|ed|ing)|land(?:s|ed)|fil(?:es|ed|ing)|beat(?:s|ing)?|hit(?:s|ting)?|'
-    r'exceed(?:s|ed|ing)|top(?:s|ped)|join(?:s|ed|ing)|promot(?:es|ed)|tap(?:s|ped)|form(?:s|ed|ing)|unveil(?:s|ed|ing)|'
-    r'nears?|weigh(?:s|ing)|seek(?:s|ing)|sought|plans|eyes?|wins?|won|lift(?:s|ed)|cuts?|leads?|led|bids?|offers?|'
-    r'merg(?:es|ed|ing|er)|divest(?:s|ed)?|sues?|settle[sd]?|list(?:s|ed)|stake|deal|take-?private|to buy|to acquire|'
-    r'steps? down|resigns?|departs?|leaves|moves?|expands?|opens?|adds?|pledges?|allocat(?:es|ed)|boosts?|upsiz(?:es|ed)|'
-    r'announces?|announced|reports?|reported|says|said|sets?|gets?|reach(?:es|ed)|holds?|get|gain(?:s|ed)|grows?|jumps?|'
-    r'rises?|falls?|drops?|slumps?|ease[sd]?|slows?|surges?|ramps?|doubles?|unveils?|debuts?|enters?|returns?|'
-    r'oversubscribed|hard cap|final close|first close)\b', re.I)
-
-
-def looks_like_news(story):
-    """A headline that reports an event, not a topic or commentary: it states an amount, names a
-    tracked firm, or uses an action word. Used for the Latest list."""
-    return bool(story.amount_usd or story.firms.all() or NEWS_ACTION_RE.search(story.title))
-
-
 def is_relevant(story):
     """True if the story is about funds or investing (used to filter the home page)."""
     if len(story.title.strip(' -–—|').split()) < 3:
@@ -266,9 +216,7 @@ def is_relevant(story):
     if CORP_RE.search(story.title) and not FUNDISH_RE.search(story.title):
         return False
     # Private markets only: the story must name a tracked firm or use private-markets words.
-    if story.firms.all():
-        return True
-    return bool(PRIVATE_RE.search(story.title))
+    return bool(story.firms.all() or PRIVATE_RE.search(story.title))
 
 
 # Loans, bonds and similar deals are not funds closing
