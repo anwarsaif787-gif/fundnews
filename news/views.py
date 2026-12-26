@@ -583,26 +583,31 @@ def _strong(s):
     return s.article_count >= 2 or (s.amount_usd or 0) >= 1e8
 
 
+def _top_day(recent, now):
+    """The day of the top news: today (India date). Only when today has no story at all, the newest day."""
+    topic = _topic_stories(recent, now)
+    today = timezone.localdate(now)
+    if any(_day(s) == today for s in topic):
+        return today
+    return max((_day(s) for s in topic), default=today)
+
+
 def _top_candidates(recent, now):
-    """Strong stories of the newest day that has at least three of them (today when it has enough,
-    otherwise the day before ...). The top story comes from this one day."""
-    topic = [s for s in _topic_stories(recent, now) if _strong(s)]
-    for day in sorted({_day(s) for s in topic}, reverse=True):
-        found = [s for s in topic if _day(s) == day]
-        if len(found) >= 3:
-            return found
-    return topic
+    """Today's stories, strong ones (2+ publishers or $100M+) first. The top story is always from today."""
+    day = _top_day(recent, now)
+    todays = [s for s in _topic_stories(recent, now) if _day(s) == day]
+    strong = [s for s in todays if _strong(s)]
+    return strong or todays
 
 
 def top_headlines(pool, recent, now, lead):
-    """The five Top headlines: strong stories of the same day as the top story first, ranked by number of
-    publishers and fund size; older days only fill what that day cannot."""
+    """The five Top headlines: today's stories only, ranked by number of publishers and fund size
+    (strong ones first). Nothing from earlier days."""
     taken = {lead.id} if lead else set()
-    lead_day = _day(lead) if lead else None
-    topic = _topic_stories(recent, now)
-    ordered = sorted(topic, key=lambda x: (_strong(x), _day(x) == lead_day, top_score(x, now)), reverse=True)
-    chosen = [s for s in ordered if s.id not in taken][:5]
-    return sorted(chosen, key=lambda x: (_strong(x), _day(x) == lead_day, top_score(x, now)), reverse=True)
+    day = _top_day(recent, now)
+    todays = [s for s in _topic_stories(recent, now) if _day(s) == day and s.id not in taken]
+    todays.sort(key=lambda x: (_strong(x), top_score(x, now)), reverse=True)
+    return todays[:5]
 
 
 def lead_candidates(today_pool, pool, recent, now):
