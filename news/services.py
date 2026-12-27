@@ -149,9 +149,49 @@ FIRM_PAGE_RE = re.compile(
     r"group|advisors|advisers|management|fund|holdings|equity)\s*$", re.I)
 
 
+# Section pages ("Private Markets | Private Equity, Venture Capital ... News | Australian Financial Review")
+# and cut-off headlines that end in "co-investors" ("Falls angel fund co-investors").
+SECTION_PAGE_RE = re.compile(r'\|[^|]*\bnews\b|\bnews\b[^|]*\|', re.I)
+CUT_HEADLINE_RE = re.compile(r'\bco-?investors?\s*$', re.I)
+
+# A headline that reports something happening: raises, closes, launches, buys, names ...
+def _verb_forms(plain, noun_like=()):
+    """raise -> raise, raises, raised, raising. Words that are also nouns (back, list, top ...)
+    only count as verbs with an ending: backs, backed, backing."""
+    out = []
+    for v, with_base in [(w, True) for w in plain] + [(w, False) for w in noun_like]:
+        stem = v[:-1] if v.endswith('e') else v
+        forms = {v + 's', v + 'es', v + 'd' if v.endswith('e') else v + 'ed', stem + 'ing', v + v[-1] + 'ed', v + v[-1] + 'ing'}
+        if with_base:
+            forms.add(v)
+        out += sorted(forms)
+    return out
+
+
+_ACTION_WORDS = _verb_forms(
+    'raise close launch acquire buy take hire appoint commit sell agree complete secure invest anchor beat join '
+    'unveil weigh seek win merge divest sue settle expand pledge allocate boost upsize announce reach gain grow '
+    'jump rise fall drop surge double debut promote'.split(),
+    'name back sign land file hit top tap form list offer bid lead open target exit add'.split()
+) + ['bought', 'took', 'sold', 'sought', 'won', 'led', 'grew', 'rose', 'fell', 'acquisition', 'stake', 'take-private',
+     'to buy', 'to acquire', 'step down', 'steps down', 'resigns', 'oversubscribed', 'hard cap', 'final close', 'first close']
+NEWS_ACTION_RE = re.compile(r'\b(' + '|'.join(sorted(set(_ACTION_WORDS), key=len, reverse=True)) + r')\b', re.I)
+
+
+def looks_like_news(title, amount_usd=None, article_count=1):
+    """A headline that reports an event with a number, several publishers, or an action word.
+    Used for the Latest list so it shows news and not topics, section pages or commentary."""
+    head = tidy(title, '')[0]
+    if SECTION_PAGE_RE.search(head) or CUT_HEADLINE_RE.search(head):
+        return False
+    return bool(amount_usd or article_count >= 2 or NEWS_ACTION_RE.search(head))
+
+
 def is_noise(title):
     head = tidy(title, '')[0]
     if OFFTOPIC_NEWS_RE.search(head) or FIRM_PAGE_RE.match(head) or LIST_TITLE_RE.match(head):
+        return True
+    if SECTION_PAGE_RE.search(head) or CUT_HEADLINE_RE.search(head):
         return True
     if INDIA_RE.search(head):
         return True

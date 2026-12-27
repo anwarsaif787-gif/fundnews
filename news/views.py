@@ -29,7 +29,8 @@ from .models import Article, Category, Event, Firm, Market, Source, Story, Subsc
 from .summaries import fetch_article_text, fetch_description, probe
 from . import ai
 from .services import (FIRST_CLOSE_RE, MAX_CLOSE_USD, ROUND_RE, is_final_close, close_fund_name, close_manager,
-                       format_usd, is_fund_close, is_relevant, keyword_match, load_context, process_article, tidy, tokens, GENERIC)
+                       format_usd, is_fund_close, is_relevant, keyword_match, load_context, process_article, tidy, tokens, GENERIC,
+                       looks_like_news, SECTION_PAGE_RE, CUT_HEADLINE_RE)
 
 
 # ---------- helpers ----------
@@ -656,6 +657,19 @@ def choose_top(recent, now):
     return lead, chosen[:5]
 
 
+def latest_feed(recent):
+    """The Latest list: real news, newest first. A story needs an amount ($10M, $1.5B ...), two or more
+    publishers, or an action word (raises, closes, buys ...). Section pages and cut-off headlines are left out.
+    If fewer than 20 qualify, the rest of the news fills the list."""
+    ordered = sorted(recent, key=lambda s: s.published, reverse=True)
+    good = [s for s in ordered if looks_like_news(s.title, s.amount_usd, s.article_count)]
+    if len(good) < 20:
+        rest = [s for s in ordered if s not in good
+                and not SECTION_PAGE_RE.search(s.title) and not CUT_HEADLINE_RE.search(s.title)]
+        good = sorted(good + rest[:20 - len(good)], key=lambda s: s.published, reverse=True)
+    return good[:30]
+
+
 def home(request):
     q = request.GET.get('q', '').strip()
     if q:
@@ -672,7 +686,7 @@ def home(request):
         lead.title_html = lead_title_html(lead)
     ranked = ([lead] if lead else []) + top
     shown = {s.id for s in ranked}
-    feed = sorted(recent, key=lambda s: s.published, reverse=True)[:30]  # every story, newest first
+    feed = latest_feed(recent)
 
     sections = cached('sections', lambda: build_sections(recent))
 
@@ -690,7 +704,7 @@ def visible_stories(recent, now):
     lead, top = choose_top(recent, now)
     first = ([lead] if lead else []) + top
     shown = {s.id for s in first}
-    feed = sorted(recent, key=lambda s: s.published, reverse=True)[:30]  # every story, newest first
+    feed = latest_feed(recent)
     sections = build_sections(recent)
     out, seen = [], set()
     for st in first + [x for sec in sections for x in sec['stories']] + feed:
